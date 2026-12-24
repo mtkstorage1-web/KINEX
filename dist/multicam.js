@@ -136,11 +136,11 @@
     const panel = document.createElement('section');
     panel.id = 'kinexWifiCams';
     panel.style.cssText =
-      'margin:10px auto 12px;max-width:1280px;padding:12px 14px;border-radius:14px;background:#141a22;border:1px solid #283444;color:#f1f5f9;font:500 13px/1.4 system-ui,-apple-system,sans-serif';
+      'margin:0 auto 14px;width:100%;max-width:none;padding:12px 16px;border-radius:14px;background:#141a22;border:1px solid #283444;color:#f1f5f9;font:500 13px/1.4 system-ui,-apple-system,sans-serif;box-sizing:border-box';
     panel.innerHTML = `
       <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between">
         <div>
-          <strong style="font-size:14px">4-Cam Collage &amp; Independent Multi-Cam Fusion</strong>
+          <strong style="font-size:15px">4-Cam Collage &amp; Independent Multi-Cam Fusion</strong>
           <div style="color:#9fb0c4;font-size:12px">
             Room <b style="color:#63ffdb">${room}</b> · Open
             <a href="${senderUrl}" target="_blank" rel="noopener" style="color:#ff744d">${senderUrl}</a>
@@ -148,6 +148,9 @@
           </div>
         </div>
         <div style="display:flex;gap:8px;align-items:center">
+          <button id="kwifiFullBtn" style="padding:7px 12px;border-radius:9px;border:1px solid #63ffdb;background:#132a27;color:#63ffdb;font-weight:700;cursor:pointer">
+            Fullscreen
+          </button>
           <button id="kwifiCollageBtn" style="padding:7px 12px;border-radius:9px;border:1px solid #354458;background:#1f2937;color:#e2e8f0;font-weight:700;cursor:pointer">
             Hide Collage
           </button>
@@ -157,22 +160,22 @@
           <span id="kwifiStatus" style="font-size:12px;color:#9fb0c4">Off</span>
         </div>
       </div>
-      <div id="kwifiCollage" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px">
-        <div style="position:relative;border-radius:10px;overflow:hidden;background:#0a0d12;border:1px solid #2b3848;aspect-ratio:16/9">
+      <div id="kwifiCollage" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;height:72vh;min-height:460px">
+        <div style="position:relative;border-radius:12px;overflow:hidden;background:#0a0d12;border:1px solid #2b3848;height:100%">
           <canvas id="kcFront" style="width:100%;height:100%;object-fit:cover;display:block"></canvas>
-          <span style="position:absolute;left:6px;bottom:6px;background:rgba(15,20,28,.85);color:#fff;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700">1 · Mac Front (Upper Body)</span>
+          <span style="position:absolute;left:10px;bottom:10px;background:rgba(15,20,28,.85);color:#fff;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:700">1 · Mac Front (Upper Body)</span>
         </div>
-        <div style="position:relative;border-radius:10px;overflow:hidden;background:#0a0d12;border:1px solid #2b3848;aspect-ratio:16/9">
+        <div style="position:relative;border-radius:12px;overflow:hidden;background:#0a0d12;border:1px solid #2b3848;height:100%">
           <canvas id="kcSide" style="width:100%;height:100%;object-fit:cover;display:block"></canvas>
-          <span style="position:absolute;left:6px;bottom:6px;background:rgba(15,20,28,.85);color:#63ffdb;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700">2 · Side Phone 1 (Depth)</span>
+          <span style="position:absolute;left:10px;bottom:10px;background:rgba(15,20,28,.85);color:#63ffdb;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:700">2 · Side Phone 1 (Depth)</span>
         </div>
-        <div id="kcSlot2" style="position:relative;border-radius:10px;overflow:hidden;background:#0a0d12;border:1px solid #2b3848;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px">
+        <div id="kcSlot2" style="position:relative;border-radius:12px;overflow:hidden;background:#0a0d12;border:1px solid #2b3848;height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px">
           <span>Waiting for Side Phone 2…</span>
-          <span style="position:absolute;left:6px;bottom:6px;background:rgba(15,20,28,.85);color:#ff744d;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700">3 · Side Phone 2 (Wi-Fi)</span>
+          <span style="position:absolute;left:10px;bottom:10px;background:rgba(15,20,28,.85);color:#ff744d;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:700">3 · Side Phone 2 (Wi-Fi)</span>
         </div>
-        <div id="kcSlot3" style="position:relative;border-radius:10px;overflow:hidden;background:#0a0d12;border:1px solid #2b3848;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12px">
+        <div id="kcSlot3" style="position:relative;border-radius:12px;overflow:hidden;background:#0a0d12;border:1px solid #2b3848;height:100%;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:13px">
           <span>Waiting for Lower-Body Front Phone…</span>
-          <span style="position:absolute;left:6px;bottom:6px;background:rgba(15,20,28,.85);color:#ff744d;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700">4 · Lower-Front (Wi-Fi)</span>
+          <span style="position:absolute;left:10px;bottom:10px;background:rgba(15,20,28,.85);color:#ff744d;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:700">4 · Lower-Front (Wi-Fi)</span>
         </div>
       </div>
       <div id="kwifiBody" style="display:none;margin-top:10px;gap:12px;align-items:center;flex-wrap:wrap">
@@ -184,12 +187,8 @@
         </div>
       </div>
     `;
-    const stage = document.getElementById('stage');
-    if (stage?.parentElement) {
-      stage.parentElement.insertBefore(panel, stage);
-    } else {
-      (document.querySelector('main') || document.body).prepend(panel);
-    }
+    const main = document.querySelector('main') || document.body;
+    main.prepend(panel);
 
     const status = panel.querySelector('#kwifiStatus');
     const fusionEl = panel.querySelector('#kwifiFusion');
@@ -197,6 +196,7 @@
     const btn = panel.querySelector('#kwifiStart');
     const collage = panel.querySelector('#kwifiCollage');
     const collageBtn = panel.querySelector('#kwifiCollageBtn');
+    const fullBtn = panel.querySelector('#kwifiFullBtn');
     const slot2 = panel.querySelector('#kcSlot2');
     const slot3 = panel.querySelector('#kcSlot3');
     const kcFront = panel.querySelector('#kcFront');
@@ -204,6 +204,14 @@
     const fCtx = kcFront.getContext('2d');
     const sCtx = kcSide.getContext('2d');
     let collageOn = true;
+
+    fullBtn.onclick = () => {
+      if (!document.fullscreenElement) {
+        collage.requestFullscreen?.().catch(() => {});
+      } else {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    };
 
     collageBtn.onclick = () => {
       collageOn = !collageOn;
@@ -232,13 +240,18 @@
 
     function loop(now) {
       const samples = [];
-      // 1. Front Mac mirror
-      const frontSrc = document.getElementById('view') || document.querySelector('video');
-      if (frontSrc && (frontSrc.width || frontSrc.videoWidth)) {
+      // 1. Front Mac mirror (clear + draw live video + skeleton overlay cleanly)
+      const frontVideo = document.getElementById('framed') || document.querySelector('video');
+      const frontSkel = document.getElementById('view');
+      if ((frontVideo && (frontVideo.width || frontVideo.videoWidth)) || (frontSkel && frontSkel.width)) {
         if (collageOn) {
-          const w = 320, h = 180;
+          const w = 640, h = 360;
           if (kcFront.width !== w) { kcFront.width = w; kcFront.height = h; }
-          try { fCtx.drawImage(frontSrc, 0, 0, w, h); } catch {}
+          fCtx.clearRect(0, 0, w, h);
+          try {
+            if (frontVideo && (frontVideo.width || frontVideo.videoWidth)) fCtx.drawImage(frontVideo, 0, 0, w, h);
+            if (frontSkel && frontSkel.width) fCtx.drawImage(frontSkel, 0, 0, w, h);
+          } catch {}
         }
         if (window.__kinexFrontWorld) samples.push({ angle: 'Front', world: window.__kinexFrontWorld });
       }
@@ -247,8 +260,9 @@
       const sideBones = document.getElementById('sideBones');
       if (sideVid && sideVid.videoWidth) {
         if (collageOn) {
-          const w = 320, h = 180;
+          const w = 640, h = 360;
           if (kcSide.width !== w) { kcSide.width = w; kcSide.height = h; }
+          sCtx.clearRect(0, 0, w, h);
           try {
             sCtx.drawImage(sideVid, 0, 0, w, h);
             if (sideBones && sideBones.width) sCtx.drawImage(sideBones, 0, 0, w, h);
@@ -285,7 +299,7 @@
       if (fusionEl) {
         const activeTotal = Math.max(
           fused.activeCount,
-          (frontSrc && (frontSrc.width || frontSrc.videoWidth) ? 1 : 0) +
+          (frontVideo && (frontVideo.width || frontVideo.videoWidth) ? 1 : 0) +
             (sideVid && sideVid.videoWidth ? 1 : 0) +
             feeds.size,
         );
