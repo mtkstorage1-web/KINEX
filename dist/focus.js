@@ -18,10 +18,11 @@ export function people(sets,aspect){
  })
  return list
 }
+export const recoveryMs=1050
 export function follow(previous,list){
  if(!previous)return null
  const ranked=list.map(p=>({p,d:Math.hypot((p.x-previous.x)*p.aspect,p.y-previous.y)/previous.size+Math.abs(Math.log(p.size/previous.size))*.45})).sort((a,b)=>a.d-b.d)
- if(!ranked.length||ranked[0].d>.65||ranked[1]&&ranked[1].d-ranked[0].d<.34)return null
+ if(!ranked.length||ranked[0].d>(list.length===1 ? .95 : .65)||ranked[1]&&ranked[1].d-ranked[0].d<.34)return null
  return ranked[0].p
 }
 export function ownHands(target,list,hands){
@@ -89,13 +90,13 @@ export function selection(frame,mirror,stop,pause){
  ctx.drawImage(v,...area,0,0,W,H);return true
  },
  update(sets,t){
- if(locked&&t-stamp>950)ask('Camera interrupted. Confirm your person again.')
+ if(locked&&t-stamp>1600)ask('Camera interrupted. Confirm your person again.')
  stamp=t;list=people(sets,frame.width/frame.height)
  if(choice){
- const next=missing&&t-missing>300?null:follow(choice,list)
+ const next=missing&&t-missing>recoveryMs?null:follow(choice,list)
  if(next){choice=next;if(missing){missing=0;pause(false)}}
  else if(locked){
- if(list.length||missing&&t-missing>300)ask('Tracking lost. Select your person again.')
+ if(list.length>1||missing&&t-missing>recoveryMs)ask('Tracking lost. Select your person again.')
  else if(!missing){missing=t;pause(true)}
  return null
  }else choice=null
@@ -103,6 +104,6 @@ export function selection(frame,mirror,stop,pause){
  if(!locked){draw();return null}
  return {id:choice.id,handIds:hs=>ownHands(choice,list,hs)}
  },
- stale(t){if(stamp&&t-stamp>950&&(locked||choice))ask('Camera paused. Confirm again once it resumes.')}
+ stale(t){if(stamp&&t-stamp>1600&&(locked||choice))ask('Camera paused. Confirm again once it resumes.')}
  }
 }

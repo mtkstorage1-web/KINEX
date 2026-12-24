@@ -1,5 +1,5 @@
 import {bounded} from './startup.js'
-import {people,follow} from './focus.js'
+import {people,follow,recoveryMs} from './focus.js?v=18'
 const edges=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32],[0,7],[0,8],[7,11],[8,12]]
 const visible=p=>p&&p.visibility>=.38
 export function candidates(sets,ratio){
@@ -89,7 +89,7 @@ export function sideTracking(video,load=detector){
  function frame(t){
  if(!model)return
  raf=requestAnimationFrame(frame)
- if(stamp&&t-stamp>1200){stamp=0;reset('Side feed paused. Check the camera.')}
+ if(stamp&&t-stamp>1600){stamp=0;reset('Side feed paused. Check the camera.')}
  if(video.readyState<2||!video.videoWidth||!video.videoHeight||video.currentTime===last||t-stamp<70||video.srcObject?.getVideoTracks()[0]?.muted)return
  stamp=t;last=video.currentTime
  try{
@@ -102,9 +102,9 @@ export function sideTracking(video,load=detector){
  list=candidates(result.landmarks,w/h).sort((a,b)=>a.x-b.x)
  if(choice){
  const next=follow(choice,list)
- if(locked&&(!next||missing!==null&&t-missing>400)){
- missing??=t;clear();status.textContent='Side tracking interrupted'
- if(list.length||t-missing>400)reset('Tracking lost. Select the side person again.')
+ if(locked&&(!next||missing!==null&&t-missing>recoveryMs)){
+ missing??=t;clear();status.textContent='Reacquiring side person…'
+ if(list.length>1||t-missing>recoveryMs)reset('Tracking lost. Select the side person again.')
  return
  }
  choice=next;missing=null

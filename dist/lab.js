@@ -1,8 +1,8 @@
 import {bounded} from './startup.js?v=17'
 import {fuse} from './fusion.js'
 import {dashboard} from './devices.js'
-import {rigControls} from './rig.js?v=16'
-import {selection} from './focus.js'
+import {rigControls} from './rig.js?v=18'
+import {selection} from './focus.js?v=18'
 import {cameraPicker} from './cameras.js'
 import {motion,advance,plus} from './throw.js'
 import {sports} from './sports.js?v=9'
@@ -392,7 +392,9 @@ function loadAvatar(){
  if(m===7){m=0;reset();el('err').textContent='3D view unavailable. Enable WebGL and reopen Avatar. '+e.message}
  })
 }
+el('sideSetup').onclick=()=>el('angles').scrollIntoView({block:'center'})
 function showAvatar(t){
+ el('sideSetup').hidden=el('angles').hidden||!!hardware.sidePose()
  if(!rig)return
  let ok=t-stamp<400&&pose3.length===33&&[11,12].every(i=>body[i]?.visibility>.42)
  if(!ok){if(rig.root.visible)rig.clear();report(false,false,0);avatarStamp=-1;el('msg').textContent='Step into view with both shoulders visible'}
@@ -405,7 +407,8 @@ function showAvatar(t){
  const n=rig.update(fused.world,fused.body,hands,digits,pov?false:on('mirror'))
  report(true,[25,26,27,28].every(i=>body[i].visibility>.46),n)
  el('msg').textContent=fused.used?'Front + side · '+fused.used+' depth landmarks':
- sample&&!sample.sign?'Front only · Set facing below':'Front only'
+ sample&&!sample.sign?'Front only · Set side facing':el('angles').hidden?'Front only':
+ 'Front only · '+el('sideStatus').textContent
  }
  }
  rig.render(W,H,az*Math.PI/180,upperBody,pov,+el("tilt").value*Math.PI/180)

@@ -148,7 +148,7 @@
 <section><article><div id=stage><canvas id=robot></canvas><canvas id=framed></canvas><canvas id=view></canvas><div id=gate><svg viewBox="0 0 24 24"><path d="M2 5h14v14H2ZM16 10l6-4v12l-6-4"/></svg><h2 id=promptText>Connect your camera</h2><small id=help>Allow camera access to see yourself and track movement.</small><button id=start>Enable camera</button></div><div id=bar><button id=pointer>Pointer</button><button id=pen>Draw</button><button id=eraser>Erase</button></div><div class=tags><span id=mode>OFFLINE</span><span id=stats>CAMERA OFF</span></div><div id=msg></div><div class=tools><button id=mirror title=Mirror aria-pressed=true><span>Mirror</span></button><button id=bones title=Skeleton aria-pressed=true><span>Skeleton</span></button><button id=feed title=Video aria-pressed=true><span>Video</span></button><button id=full title=Fullscreen></button></div></div><div id=tip></div></article>
 <aside><div id=avpanel><h2>Avatar studio</h2><p>Stand facing the camera. Keep your shoulders and hands visible.</p>
 <div class=pair><button id=whole aria-pressed=true>Full body</button><button id=upper aria-pressed=false>Upper body</button></div>
-<button id=eyes aria-pressed=false style="width:100%;margin-top:8px">First-person POV</button>
+<button id=sideSetup hidden style="width:100%;margin-top:8px">Select side person</button><button id=eyes aria-pressed=false style="width:100%;margin-top:8px">First-person POV</button>
 <div id=eyeOptions hidden><p>Raise your hands in front of you. Turn your head gently while keeping your face visible.</p><div class=row><label for=tilt>Look down</label><small id=tiltLabel>22°</small></div><input type=range id=tilt min=0 max=70 value=22></div>
 <hr><div class=row><b>View angle</b><small id=yawLabel>0°</small></div>
 <input aria-label="View angle" id=yaw type=range min=-180 max=180 value=0>
@@ -164,4 +164,4 @@
 <div class=finderWrap><canvas id=finder></canvas></div>
 <p id=pickNote></p><div class=row><div id=numbers></div><button id=confirmPerson disabled>Confirm person</button></div>
 <small>Choose a box or number. Tracking uses body position. Recheck your selection if people cross paths.</small></dialog>
-<script type=module src="./lab.js?v=17"></script></html>
+<script type=module src="./lab.js?v=18"></script></html>
