@@ -1,0 +1,167 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>KINEX • Motion Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f5f2;font:15px -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#182828;--line:#dfe4df;--o:#fa582e}header,nav,.row,footer,.tools,.pair{display:flex;align-items:center;gap:12px}header,.row,footer{justify-content:space-between}header{padding:18px 5%;border-bottom:1px solid var(--line);background:white}strong{font:bold italic 25px Arial;letter-spacing:-1px}strong i{color:var(--o);font:bold 30px Arial;letter-spacing:-2px;margin-right:10px}small,p,footer{color:#607270;font-size:14px;line-height:1.5}button,select{font:inherit;background:white;color:inherit;border:1px solid var(--line);border-radius:11px;padding:11px 15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}button:hover{border-color:#779993}svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linejoin:round;stroke-linecap:round}main{max-width:1580px;width:90%;margin:32px auto}h1{font-size:clamp(36px,3.6vw,56px);letter-spacing:-2.6px;margin:0}#go{background:#163c39;color:white;font-weight:600;padding:15px 21px;border:none}#go:hover{background:#21534e}nav{gap:5px;overflow:auto;margin:20px 0}nav button{white-space:nowrap;background:transparent;border-color:transparent;color:#5c6a69}nav .sel{background:white;color:#152927;border-color:#d6dfda;box-shadow:0 2px 4px #132f2910}nav .sel svg{color:var(--o)}section{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px}aside,article,dialog{border:1px solid var(--line);background:white;border-radius:20px;overflow:hidden}article{display:flex;flex-direction:column}#stage{flex:1;min-height:clamp(440px,36vw,640px);position:relative;background:#11282a;color:white}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.tags,.tools{position:absolute;display:flex;gap:8px;left:18px;right:18px;pointer-events:none}.tags{top:18px;justify-content:space-between;align-items:start}.tags span,.tools button{color:#fff;background:#132728ab;backdrop-filter:blur(15px);border:1px solid #ffffff30;border-radius:10px;font-size:13px;padding:9px 12px}.tools{bottom:17px}.tools button{pointer-events:auto}.tools button[aria-pressed=true]{background:#f5fffc;color:#11302c}.tools button:last-child{margin-left:auto}.tags span{font:12px monospace;letter-spacing:.5px}#mode:before{content:'● ';color:#ff825d}#stage.live #mode:before{color:#76eace}#tip{padding:16px 20px;line-height:1.5}aside{padding:22px}h2{font-size:21px;letter-spacing:-.65px;margin:0}#metrics{display:grid;grid-template-columns:1fr 1fr;gap:20px 10px;margin:22px 0}#metrics b{display:block;font-size:29px;letter-spacing:-1px;font-variant-numeric:tabular-nums;margin-top:3px}#plot{position:static;width:100%;height:85px;margin:8px 0 0}hr{border:0;border-top:1px solid var(--line);margin:18px 0}#sensor{font-size:13px}#reset{padding:7px 10px;font-size:13px}footer{margin-top:17px;flex-wrap:wrap;font-size:13px}#err{color:#a52c0c}#err:empty{display:none}dialog{width:min(470px,94%);padding:24px;overflow:auto}dialog::backdrop{background:#11232380}select{width:100%;margin:6px 0 15px}#stage:fullscreen{height:100vh}.pill{background:#f0f4f0;font-size:12px;padding:6px 9px;border-radius:12px}#msg{position:absolute;top:15%;width:100%;text-align:center;color:#fff;font-weight:600;text-shadow:0 1px 4px black;pointer-events:none}
+@media(max-width:950px){section{grid-template-columns:1fr}#metrics{grid-template-columns:repeat(4,1fr)}#stage{min-height:58vw}}@media(max-width:620px){header small,.tools span{display:none}main{margin:22px auto;width:94%}header{padding:14px}#go{padding:12px;font-size:14px}#stage{min-height:99vw}#metrics{grid-template-columns:1fr 1fr}nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}nav button{font-size:13px;padding:9px 4px}nav svg{width:16px}.tools{bottom:10px;left:10px;right:10px}.tags{top:10px;left:10px;right:10px}.tags span{font-size:10px;padding:7px}h1{font-size:32px}}
+#framed{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}#gate{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;background:radial-gradient(ellipse at center,#214741,#102729);text-align:center;padding:15px}#gate[hidden]{display:none}#gate svg{width:44px;height:44px;stroke-width:1.25;color:#abdfd2}#gate small{color:#c1d6d2}#gate button{background:#c6f6e7;border:none;color:#0b332c;padding:13px 24px;font-weight:600}#stage:not(.live) .tools{display:none}#stage.expanded{position:fixed;inset:0;z-index:99;height:100dvh}#stage.live{background:#080e0e}#gate h2{font-size:26px}button:disabled{opacity:.5;cursor:default}
+
+#pad,#bar,.inkMode #gate,.inkMode #metricsPanel,.inkMode .tags{display:none}
+.inkMode #pad{display:block}.inkMode #bar{display:flex;position:absolute;top:14px;left:50%;transform:translateX(-50%);gap:4px;background:#142827dc;padding:5px;border-radius:14px;backdrop-filter:blur(12px)}
+#bar button{font-size:14px;background:transparent;border:none;color:white;padding:10px 13px}#bar button[aria-pressed=true]{background:#abf3dc;color:#122d29}
+#pad h2{margin-bottom:14px}#pad input{width:100%;accent-color:#17554c}#colors{display:flex;gap:13px;margin:16px 4px 22px}#colors button{width:30px;height:30px;border-radius:50%;padding:0;border:1px solid #0002}#colors button[aria-pressed=true]{outline:2px solid #164b43;outline-offset:3px}#pad button:disabled{cursor:default}#pad .pair button{flex:1}#clearInk{color:#ae351e}#saveInk{width:100%;margin-top:12px;background:#153e39;color:white}
+.inkMode #stage{background:radial-gradient(#335052 1px,transparent 1px) 0 0/24px 24px,#122929}.inkMode #stage.live{background:#102326}.inkMode #view{cursor:crosshair}.inkMode #msg{top:auto;bottom:74px;font-size:14px}#pad kbd{border:1px solid #ddd;padding:2px 5px;border-radius:4px}
+@media(max-width:620px){#bar button{padding:9px;font-size:13px;gap:4px}#bar svg{width:15px}nav button:last-child{grid-column:1/-1}}
+
+#robot,#avpanel,.avatar #metricsPanel,.avatar #bones{display:none}
+.avatar #robot,.avatar #avpanel{display:block}
+.avatar #stage{background:radial-gradient(ellipse at 50% 45%,#34565a,#11252c 78%)}
+.avatar #stage.live #framed{inset:65px auto auto 15px;width:23%;height:auto;max-height:30%;border-radius:13px;border:1px solid #ffffff60;background:#101f24;pointer-events:none}
+.avatar #view{cursor:grab}.avatar #view:active{cursor:grabbing}
+.avatar #msg{top:auto;bottom:79px}
+#avpanel input{width:100%;margin:22px 0;accent-color:#1b6059}
+#avpanel button{flex:1;padding:10px 6px;font-size:14px}
+#avpanel button[aria-pressed=true]{color:white;background:#19433f}
+#signals .row{margin-top:13px;color:#415754}
+#signals b{font-size:13px;color:#176356}
+.avatar #gate{background:radial-gradient(ellipse at center,#214741,#102729)}
+@media(max-width:620px){nav{grid-template-columns:repeat(4,1fr)}nav button:last-child{grid-column:auto}nav svg{display:none}.avatar #stage.live #framed{top:53px;width:24%}}
+#sports,.training section,.training footer{display:none}.training #sports{display:block}
+.training main{margin-top:22px}.training nav{margin:13px 0 17px}
+#sportsList,#tabSport,.sportControls{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+#sportsList button,#tabSport button{border:none;background:transparent;padding:10px 13px;font-weight:600;font-size:14px}
+#sportsList button.sel{background:#153e39;color:white}
+#tabSport{background:#e5eae6;border-radius:12px;padding:4px}#tabSport button.sel{background:white;box-shadow:0 1px 4px #0001}
+#training{display:grid;grid-template-columns:minmax(0,1fr) 350px;gap:18px;margin-top:16px}
+#training[hidden],#sports [hidden]{display:none!important}
+.trainer{display:flex;flex-direction:column;overflow:hidden;background:#102426;border-radius:19px}
+#arena{flex:1;min-height:420px;position:relative;background:radial-gradient(ellipse at 50% 44%,#31565a,#0c2025)}
+#labels,#prompt{position:absolute;color:white;left:0;right:0;text-align:center;font-weight:600;pointer-events:none;text-shadow:0 2px 5px #000;letter-spacing:.3px}
+#labels{top:18px;font:13px monospace;display:flex;justify-content:space-around;color:#a2ffe1}
+#prompt{bottom:16px;font-size:15px}#sportCam #framed{width:20%;height:auto;max-height:27%;left:12px;top:auto;bottom:46px;border-radius:10px;border:1px solid #fff5;background:#162927}
+.sportControls{padding:12px;background:#142e31;justify-content:center}
+.sportControls button,.sportControls select{width:auto;margin:0;color:#e0f7f3;font-size:13px;background:#244245;border-color:#406062;padding:9px 13px}
+.sportControls .sel{background:#a2ffe1;color:#102426}#scrub{margin:6px 24px 18px;accent-color:#ff7146}
+#drillPanel{display:flex;flex-direction:column;justify-content:center;padding:22px}
+#drillPanel select{font-weight:600;min-width:0}#drill{font-size:20px;letter-spacing:-.6px}
+#sportLabel{text-transform:uppercase;letter-spacing:1.7px;font-weight:bold;color:#287061;font-size:12px}
+#steps{display:flex;gap:5px;margin-top:14px}#steps button{flex:1;padding:5px;color:#526865;font-size:13px;background:#f0f3f0}
+#steps button.sel{background:#ff7146;color:#111;border-color:transparent}
+#instruction{font-size:16px;min-height:49px;color:#1b302e}#values{border-block:1px solid #dde5e0;padding:15px 0;justify-content:space-between}
+#values b,#latest b{display:block;font-size:26px;color:#173c37}#correction{min-height:44px}
+#run{background:#153e39;color:white;font-weight:bold;width:100%}#finish{margin-top:8px}
+.sportNote{font-size:13px}#reports{margin-top:18px;background:white;border-radius:18px;padding:24px}
+#latest{margin:24px 0;padding:18px;background:#eff5f1;border-radius:12px}#latest .row,#history .row{flex-wrap:wrap}
+#history .row{border-top:1px solid #dfe4df;padding:14px 0}
+#history meter{accent-color:#1e776b;width:120px}
+@media(max-width:1000px){#training{grid-template-columns:1fr}.sportsrow{flex-wrap:wrap}#arena{min-height:52vw}.training nav{flex-wrap:wrap}}
+@media(max-width:620px){nav{grid-template-columns:repeat(3,1fr)}#arena{min-height:360px}.sportControls button,.sportControls select{padding:8px 6px;font-size:12px}#sportsList button{padding:7px;font-size:13px}#prompt{font-size:12px}.trainer{border-radius:12px}#reports{padding:12px}}
+#arena.direct #sportCam #framed{inset:0;width:100%;height:100%;max-height:none;object-fit:contain;border:none}#arena.direct #scene{visibility:hidden}
+#arena.direct #prompt,#arena.direct #labels{text-shadow:0 1px 5px #000,0 1px 10px #000}
+#photoGuide{pointer-events:none}
+#cameraSource{display:block;max-width:36vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#config{max-height:90vh}#config .pair button{flex:1}#usePhone{background:#153e39;color:white}#cameraNote{padding:10px 13px;background:#eff6f3;color:#23594a;border-radius:10px}#config details{margin:16px 0;line-height:1.6}#config summary{cursor:pointer;font-weight:600}#config a{color:#186656}
+@media(max-width:620px){#cameraSource{font-size:12px;padding:9px;max-width:34vw}header .pair{gap:5px}}
+
+.framing,#numbers{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0}
+.framing button,#numbers button{padding:8px 12px;font-size:13px}
+.framing [aria-pressed=true],#numbers [aria-pressed=true],#confirmPerson{background:#113934;color:white}
+#subjects{width:min(820px,96vw);max-width:96vw;max-height:96dvh;padding:18px}
+#subjects .row{justify-content:space-between;flex-wrap:wrap}
+#subjects h2{margin:0}
+#finder{position:static;display:block;width:auto;height:auto;max-width:100%;max-height:48dvh;margin:auto;cursor:crosshair}
+.finderWrap{background:#102322;border-radius:12px;overflow:hidden}
+#confirmPerson:disabled{opacity:.45}
+#offset{width:min(32vw,200px);accent-color:#146456}
+#raw{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none}
+
+.framing{max-width:1580px;width:90%;margin:14px auto}
+#hardware{background:white;border:1px solid var(--line);border-radius:16px;margin:16px 0;padding:14px 18px}
+#hardware summary{cursor:pointer;font-weight:600}
+#countLive{float:right;color:#14705c}
+#hardware .pair{flex-wrap:wrap;margin:12px 0;gap:8px}
+#hardware button,#hardware select{padding:8px 11px;font-size:14px;max-width:100%}
+#hardware a{color:#176455;font-size:14px}
+#units>div,.unitHead{display:grid;grid-template-columns:1fr .95fr 1.1fr .8fr 1fr .8fr 1.8fr 1.8fr;gap:8px;padding:10px 0;border-top:1px solid var(--line);font-size:13px;align-items:center}
+#units output{font:13px ui-monospace,monospace;white-space:pre}
+#units span,.unitHead{color:#637774}
+#units .connected{color:#08795d;font-weight:600}
+#angles:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+#angles figure{margin:0;position:relative;min-width:0}
+#angles video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#102625;border-radius:14px}
+#angles figcaption{position:absolute;left:10px;bottom:10px;background:#102625da;color:white;padding:6px 10px;border-radius:7px;font-size:12px}
+@media(max-width:800px){.tableScroll{overflow:auto}.unitHead,#units{min-width:1080px}#angles:not([hidden]){grid-template-columns:1fr}}
+
+.tableScroll{overflow:auto}
+.unitHead,#units{min-width:1080px}
+#hardware #units button{padding:5px 6px;font-size:12px;justify-self:start;border-radius:7px}
+#hardware #units button[aria-pressed=true]{color:#08664d;background:#def6ec}
+#hardware #units button:disabled{cursor:default;opacity:1}
+#units .attention{color:#b43d11;font-weight:600}
+#healthHelp{margin:8px 0 0;font-size:13px}
+#eyes[aria-pressed=true]{background:#113934;color:white} #tilt{width:100%}#sideBones{object-fit:contain;cursor:crosshair}
+#angles figcaption{pointer-events:none}
+#sideTools,#sidePeople{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#sideTools{grid-column:1/-1;background:#11282b;color:white;padding:12px 16px;border-radius:12px}
+#sideTools button{color:#11282b;padding:8px 12px}
+#sideTools button[aria-pressed=true],#sideConfirm{background:#79fadd}
+#sideConfirm{margin-left:auto}
+#sideJoints{font:14px monospace;color:#79fadd;white-space:pre-wrap}
+#hardware #pairPhone{background:#62efd5;color:#092a27;font-weight:650;width:100%}#phoneHelp summary{cursor:pointer;color:#73efda;font-size:13px;margin-top:12px}#foundCams{overflow-wrap:anywhere}#hardware button:disabled{opacity:.55}</style><link rel=stylesheet href="./devices.css">
+<header><strong><i>///</i>KINEX</strong><div id=routes><a href="#lab" id=labLink>Motion Lab</a><a href="#devices" id=deviceLink><svg viewBox="0 0 24 24"><path d="M1 12h5l3-8 5 16 3-8h6"/></svg>Devices</a></div><div class=pair><button id=cameraSource>Camera source</button><button id=settings>Setup</button></div></header><div class="framing"><button data-shape="wide">16:9</button><button data-shape="tall">9:16</button><button id=subject>Select person</button></div>
+<div id=hardware hidden>
+<div class=dtop><div><small class=eyebrow>KINEX &nbsp; / &nbsp; HARDWARE</small><h1>Device dashboard</h1></div><span id=countLive>0 / 5 streaming</span></div>
+<div class=deck>
+<div class=links12>
+<div class=dcard><div class=drow><h2>Camera inputs</h2><button id=manageCam>Setup ↗</button></div>
+<div class=drow><div><small>MAIN CAMERA</small><b id=mainName>Disconnected</b></div><button id=powerCam>Start camera</button></div>
+<small id=camIssue role=status></small><hr><small>SIDE CAMERA</small><div class=pair><button id=pairPhone>Connect Mac + iPhone</button><small id=foundCams></small></div><div class=pair><select id=auxChoice aria-label="Side camera"><option value="">Auto · iPhone Continuity</option></select><button id=scanSide>Refresh</button><button id=addSide>Start side view</button><small id=sideNote role=status>Use Connect Mac + iPhone or select a named side camera.</small></div>
+<details id=phoneHelp><summary>iPhone missing?</summary><p>Lock and mount the phone near your Mac. Enable Wi-Fi, Bluetooth and Continuity Camera. Use the same Apple Account with two-factor authentication.</p><p>Connect by USB and trust the Mac. Check FaceTime’s Video menu, then quit FaceTime and refresh here. If only one camera works, try Setup → Use iPhone.</p><a href="https://support.apple.com/en-us/102546" target=_blank rel=noopener>Apple troubleshooting ↗</a></details></div>
+<div class=dcard><h2>Wearable connections</h2><div class=pair><button id=serial>Connect USB</button><small id=network>Wi-Fi requires the local Mac package</small><a download href="./KINEX_IMU.ino">ESP32 firmware ↓</a><small id=rigNote>Flash the tracker first. Hold still for two seconds at startup.</small></div></div></div>
+<div class="dcard scope"><div class=drow><h2 id=waveName>Left glove</h2><div class=buttons12><select aria-label="Time window" id=window12><option value=5>5 s</option><option selected value=10>10 s</option><option value=30>30 s</option></select><button id=freeze12>Freeze</button></div></div>
+<div class=drow><small id=traceState>Waiting for data</small><div class=axis12><b>X</b><b>Y</b><b>Z</b></div></div>
+<div class="drow metric12"><b>Acceleration</b><output id=accVal>— g</output></div><canvas id=accWave aria-label="Acceleration in g over time"></canvas>
+<div class="drow metric12"><b>Angular velocity</b><output id=rotVal>— °/s</output></div><canvas id=rotWave aria-label="Rotation in degrees per second over time"></canvas>
+</div></div>
+<div id=channels></div><div class=dcard><h2>Tracker diagnostics</h2><div class=tableScroll><div class=unitHead><b>Wearable</b><b>ESP32</b><b>MPU6050</b><b>Motion</b><b>Strap</b><b>Last seen</b><b>Acceleration · XYZ (g)</b><b>Rotation · XYZ (°/s)</b></div><div id=units></div></div><p id=healthHelp>Rotate each tracker to check for movement. No signal means power is unknown. Check power and connection first, then check SDA, SCL and power wiring if the sensor is missing. Use Mark worn to confirm by hand or connect a strap switch for automatic open / closed status.</p></div></div><main><div class=row><h1>Motion Lab</h1><button id=go><span id=label>Start camera</span></button></div>
+
+<div id=angles hidden><figure><video id=frontFeed autoplay muted playsinline></video><figcaption>Main · Tracking source</figcaption></figure><figure><video id=sideFeed autoplay muted playsinline></video><canvas id=sideBones></canvas><figcaption>Side · Pose</figcaption></figure>
+<div id=sideTools><small id=sideAlert style="color:#b7d8dc"></small><b id=sideStatus></b><span id=sidePeople></span><span id=sideJoints></span><button id=sideConfirm disabled>Confirm side person</button></div></div>
+
+<nav></nav><p id=err role=alert></p><div id=sports>
+<div class="row sportsrow"><div id=sportsList></div><div id=tabSport><button id=learn>Learn</button><button id=practice>Practice</button><button id=analysis>Analysis</button></div></div>
+<div id=training>
+<div class=trainer>
+<div id=arena><canvas id=scene></canvas><div id=sportCam></div><canvas id=photoGuide hidden></canvas><div id=labels></div><div id=prompt></div></div>
+<div class=sportControls><button id=play>Pause</button><select id=rate aria-label="Playback speed"><option>0.25×</option><option>0.5×</option><option>0.75×</option><option selected>1×</option></select><button id=overlay>Ghost</button><button id=angleView>Rotate</button><button id=camView>Video</button></div>
+<input id=scrub aria-label="Replay position" type=range min=0 max=1000 hidden>
+</div>
+<aside id=drillPanel>
+<small id=sportLabel></small><select id=drill aria-label="Choose drill"></select>
+<div id=round class=pair><select id=level aria-label=Difficulty><option>Easy</option><option>Standard</option><option>Advanced</option><option>Adaptive</option></select><select id=duration aria-label="Round duration"><option>30 s</option><option>60 s</option><option>90 s</option><option>180 s</option></select></div>
+<div class=row><h2 id=stepName></h2><small id=clock></small></div>
+<div id=steps></div><p id=instruction></p>
+<div class=pair id=values></div>
+<p id=correction></p>
+<button id=run></button><button id=finish>End session</button>
+</aside></div>
+<div id=reports hidden><div class=row><h2>Performance history</h2><button id=downloadReport>Export CSV</button></div><div id=latest></div><div id=history></div></div>
+<p class=sportNote>Reference poses are illustrative. Match scores estimate joint direction from one camera. Practice without equipment and leave room to move. Only session summaries are saved on this device.</p>
+</div>
+<section><article><div id=stage><canvas id=robot></canvas><canvas id=framed></canvas><canvas id=view></canvas><div id=gate><svg viewBox="0 0 24 24"><path d="M2 5h14v14H2ZM16 10l6-4v12l-6-4"/></svg><h2 id=promptText>Connect your camera</h2><small id=help>Allow camera access to see yourself and track movement.</small><button id=start>Enable camera</button></div><div id=bar><button id=pointer>Pointer</button><button id=pen>Draw</button><button id=eraser>Erase</button></div><div class=tags><span id=mode>OFFLINE</span><span id=stats>CAMERA OFF</span></div><div id=msg></div><div class=tools><button id=mirror title=Mirror aria-pressed=true><span>Mirror</span></button><button id=bones title=Skeleton aria-pressed=true><span>Skeleton</span></button><button id=feed title=Video aria-pressed=true><span>Video</span></button><button id=full title=Fullscreen></button></div></div><div id=tip></div></article>
+<aside><div id=avpanel><h2>Avatar studio</h2><p>Stand facing the camera. Keep your shoulders and hands visible.</p>
+<div class=pair><button id=whole aria-pressed=true>Full body</button><button id=upper aria-pressed=false>Upper body</button></div>
+<button id=eyes aria-pressed=false style="width:100%;margin-top:8px">First-person POV</button>
+<div id=eyeOptions hidden><p>Raise your hands in front of you. Turn your head gently while keeping your face visible.</p><div class=row><label for=tilt>Look down</label><small id=tiltLabel>22°</small></div><input type=range id=tilt min=0 max=70 value=22></div>
+<hr><div class=row><b>View angle</b><small id=yawLabel>0°</small></div>
+<input aria-label="View angle" id=yaw type=range min=-180 max=180 value=0>
+<div class=row><button id=front>Front</button><button id=profile>Side</button><button id=back>Back</button></div>
+<hr><h2>Tracking</h2><div id=signals></div><hr><small>Drag across the stage to rotate the view. Hidden limbs relax into a neutral pose. Depth is estimated from one camera.</small></div><div id=pad><h2>Drawing tools</h2><p id=toolHint></p><hr><b>Ink color</b><div id=colors></div><div class=row><b id=sizeLabel>Brush size</b><small id=sizeValue></small></div><input type=range id=size min=2 max=32 value=6 aria-label="Tool size"><hr><div class=pair><button id=undo>Undo</button><button id=redo>Redo</button><button id=clearInk>Clear</button></div><button id=saveInk>Save drawing</button><small>Transparent PNG · Camera excluded</small><hr><p><kbd>P</kbd> Pointer &nbsp; <kbd>D</kbd> Draw &nbsp; <kbd>E</kbd> Erase</p><small id=inkStatus></small></div><div id=metricsPanel><div class=row><h2 id=heading>Body metrics</h2><button id=reset>Reset</button></div><div id=metrics></div><hr><div class=row><b id=chartName></b><small>Last 10 s</small></div><canvas id=plot width=560 height=170></canvas><hr><div class=row><h2>Session</h2><span class=pill id=time>00:00</span></div><p id=summary></p><div class=row><small id=sensor>Camera only</small><button id=exportBtn disabled>Export CSV</button></div></div></aside></section>
+<footer><span id=status>Camera off · No recording</span><span>2D estimates for demonstration only</span></footer></main>
+<dialog id=config><div class=row><h2>Tracking setup</h2><button id=closeBtn>Close</button></div><p>Use the rear camera of your nearby iPhone as the webcam on your Mac. Camera access may be needed to identify the devices.</p><div class=pair><button id=usePhone>Use iPhone</button><button id=refreshCam>Refresh</button></div><p role=status id=cameraNote></p><label>Video source<select id=cam><option value="">Default camera</option></select></label><button id=useCam>Use selected camera</button>
+<details><summary>Set up Apple Continuity Camera</summary><ol><li>Use macOS Ventura or newer and an iPhone XR or later with iOS 16 or newer. Sign in to the same Apple Account with two-factor authentication.</li><li>On iPhone, turn on Settings → General → AirPlay &amp; Continuity → Continuity Camera.</li><li>Enable Bluetooth and Wi-Fi on both devices. Lock the iPhone, mount it horizontally nearby and aim its rear cameras at you.</li><li>On your Mac, allow camera access and select Use iPhone. If missing, attach a USB cable, trust this Mac, lock the phone again and refresh.</li></ol><a href="https://support.apple.com/en-us/102546" target=_blank rel=noopener>Apple setup guide ↗</a></details><hr><p>Choose the hand on the indicated side of your screen when both are visible.</p><select id=side><option value=1>Screen right</option><option value=-1>Screen left</option></select><h2>ESP32 wearables</h2><p id=info>Connect USB in Devices or run bridge.py on your Mac for Wi-Fi. Acceleration includes gravity. Sensor readings are separate from pose scoring.</p><p>Video stays in this tab. Exports contain numbers only. Reset clears the current session.</p></dialog>
+<video id=raw autoplay muted playsinline></video>
+<dialog id=subjects aria-labelledby=pickTitle>
+<div class=row><h2 id=pickTitle>Select person</h2><button id=stopPick>Stop camera</button></div>
+<div class=framing><button data-shape="wide">16:9</button><button data-shape="tall">9:16</button><label for=offset>Adjust crop</label><input id=offset type=range min=0 max=100 value=50></div>
+<div class=finderWrap><canvas id=finder></canvas></div>
+<p id=pickNote></p><div class=row><div id=numbers></div><button id=confirmPerson disabled>Confirm person</button></div>
+<small>Choose a box or number. Tracking uses body position. Recheck your selection if people cross paths.</small></dialog>
+<script type=module src="./lab.js?v=14"></script></html>

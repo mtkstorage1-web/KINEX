@@ -1,0 +1,58 @@
+#routes,#routes a,.drow,.dtop,.buttons12,.axis12{display:flex;align-items:center;gap:10px}
+#routes a{color:inherit;text-decoration:none;padding:10px 15px;border-radius:9px;font-weight:600}
+#routes a[aria-current]{background:#163632;color:white}
+#routes svg{width:18px;height:18px}
+body.devices{background:#080f16;color:#e9f2fc}
+.devices header{background:#0c151e;border-color:#203140}
+.devices #routes a[aria-current]{background:#14363c;color:#70f6db}
+.devices .framing,.devices main{display:none}
+.devices header button,#hardware button,#hardware select{background:#142331;color:#daebfa;border:1px solid #304353;border-radius:8px}
+.devices dialog{color:#16272c}
+#hardware{width:92%;max-width:1540px;margin:26px auto 52px;background:none;border:none;padding:0;--cyan:#62efd5;--edge:#243543;--faint:#97adbf;font-size:14px}
+#hardware[hidden]{display:none}
+#hardware h1{font-size:clamp(27px,3vw,42px);letter-spacing:-1.6px;margin:6px 0 0}
+#hardware h2{font-size:18px;margin:0;letter-spacing:-.35px;color:#edf6ff}
+#hardware small,#hardware p,#units span,#hardware .unitHead{color:var(--faint);font-size:13px}
+#hardware .eyebrow,#countLive,#hardware .links12 small:not([id]),#hardware output,.axis12,#traceState{font:12px ui-monospace,Menlo,monospace;letter-spacing:.04em}
+#hardware .eyebrow,#hardware a,#hardware #units .connected,#countLive{color:var(--cyan)}
+#countLive{border:1px solid #285052;border-radius:24px;padding:10px 14px;background:#0d2429;white-space:nowrap}
+.dtop,.drow{justify-content:space-between;flex-wrap:wrap}
+.dtop{margin-bottom:22px}
+.deck,.links12,#channels{display:grid;gap:14px;min-width:0}
+.deck{grid-template-columns:minmax(300px, .85fr) 2fr}
+.dcard,#hardware #channels button{background:linear-gradient(125deg,#101d29,#0e1823);border:1px solid var(--edge);border-radius:16px;padding:20px;min-width:0}
+#hardware .drow+.drow{margin-top:14px}
+#hardware .links12 .pair{margin-bottom:0}
+#hardware hr{border:0;border-top:1px solid var(--edge);margin:15px 0}
+#hardware #mainName{display:block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:4px}
+#hardware #camIssue,#hardware #units .attention{color:#ffb07e}
+#hardware #powerCam,#hardware #serial:not(:disabled){background:var(--cyan);color:#082728;font-weight:650}
+#hardware button:hover,#hardware button:focus-visible{border-color:var(--cyan)}
+#hardware .scope{display:flex;flex-direction:column}
+#hardware .scope canvas,#hardware #channels canvas{position:static;width:100%;height:132px;flex:1;min-height:116px;touch-action:auto}
+#hardware .metric12{margin:12px 0 7px}
+#hardware .metric12 output{color:#afc6d8}
+.axis12 b{display:flex;align-items:center;gap:6px;color:var(--cyan)}
+.axis12 b:nth-child(2){color:#b6a1ff}.axis12 b:last-child{color:#ffab69}
+.axis12 b:before{content:'';height:2px;width:14px;background:currentColor}
+#channels{grid-template-columns:repeat(5,1fr);margin:14px 0}
+#hardware #channels button{display:block;text-align:left;padding:14px}
+#hardware #channels button[aria-pressed=true]{background:#102b30;border-color:var(--cyan)}
+#hardware #channels canvas{display:block;height:38px;min-height:0;margin:7px 0}
+#channels small{display:block}
+#hardware .tableScroll{margin-top:16px}
+#hardware #units>div,#hardware .unitHead{border-color:var(--edge)}
+#hardware #units button[aria-pressed=true]{background:#143837;color:var(--cyan)}
+#hardware #units output{letter-spacing:0}
+@media(max-width:900px){.deck{grid-template-columns:1fr}.links12{grid-template-columns:1fr 1fr}#channels{grid-template-columns:repeat(3,1fr)}header{flex-wrap:wrap}#routes{order:3;width:100%;justify-content:center}}
+@media(max-width:650px){.links12{grid-template-columns:1fr}#channels{grid-template-columns:1fr 1fr}.dcard{padding:14px}#hardware .metric12 output{font-size:11px}#hardware #channels button{padding:10px}#hardware .scope canvas{flex:none}}
+#hardware .scope canvas{contain:size;min-width:0;flex:1 1 122px;height:122px;max-height:175px}
+#hardware .scope{justify-content:space-between}
+#hardware .links12{grid-template-rows:auto 1fr}
+#hardware .links12 .pair{gap:7px}
+#hardware .links12 small{line-height:1.4}
+#hardware .dcard{padding:17px}
+#hardware .links12 .drow+.drow{margin-top:10px}
+#hardware .links12 hr{margin:11px 0}
+#hardware #channels button:hover{border-color:#619690}
+@media(max-width:900px){#hardware .links12{grid-template-rows:auto}#hardware .scope canvas{flex:none;height:138px}}
