@@ -1,4 +1,4 @@
-import {sideTracking} from './side.js?v=15'
+import {sideTracking} from './side.js?v=16'
 const phone=d=>/iphone|continuity|apple camera/i.test(d.label)&&!/desk\s*view/i.test(d.label)
 const mac=d=>/facetime|macbook|built.in|studio display|imac/i.test(d.label)&&!phone(d)
 const release=s=>s?.getTracks().forEach(t=>t.stop())

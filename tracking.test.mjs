@@ -42,3 +42,12 @@ test('confirmed side person feeds avatar until loss or stop',async()=>{
  tracker.stop()
  assert.equal(tracker.snapshot(),null)
 })
+
+import {bounded} from './dist/startup.js'
+test('startup times out, allows retry and releases late models',async()=>{
+ let finish,closed=false
+ await assert.rejects(bounded(()=>new Promise(resolve=>{finish=resolve}),'Body',5),/Body timed out/)
+ finish({close(){closed=true}})
+ assert.equal(await bounded(async()=>42,'Body'),42)
+ assert.ok(closed)
+})

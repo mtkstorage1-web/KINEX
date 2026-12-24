@@ -1,6 +1,7 @@
+import {bounded} from './startup.js'
 import {fuse} from './fusion.js'
 import {dashboard} from './devices.js'
-import {rigControls} from './rig.js?v=15'
+import {rigControls} from './rig.js?v=16'
 import {selection} from './focus.js'
 import {cameraPicker} from './cameras.js'
 import {motion,advance,plus} from './throw.js'
@@ -55,11 +56,27 @@ el('subject').onclick=()=>{if(live)focus.ask();else if(!stream&&el('label').text
 for(let id of ['mirror','bones','feed'])el(id).onclick=()=>el(id).setAttribute('aria-pressed',!on(id))
 el('settings').onclick=()=>dialog.showModal();el('closeBtn').onclick=()=>dialog.close()
 el('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await el('stage').requestFullscreen()}catch{el('err').textContent='Fullscreen is unavailable in this browser.'}}
-async function init(){
-let {FilesetResolver,HandLandmarker,PoseLandmarker}=await import('./vision_bundle.mjs'),files=await FilesetResolver.forVisionTasks('./wasm')
-let config=name=>({baseOptions:{modelAssetPath:'./'+name+'.task'},runningMode:'VIDEO'})
-pose??=await PoseLandmarker.createFromOptions(files,{...config('pose_landmarker_lite'),numPoses:4})
-hand??=await HandLandmarker.createFromOptions(files,{...config('hand_landmarker'),numHands:4})
+let handLoad,handError=false
+async function detector(hands){
+ const {FilesetResolver,HandLandmarker,PoseLandmarker}=await import('./vision_bundle.mjs')
+ const files=await FilesetResolver.forVisionTasks('./wasm')
+ const modelAssetPath=hands?'./hand_landmarker.task':'./pose_landmarker_lite.task'
+ const config={baseOptions:{modelAssetPath},runningMode:'VIDEO'}
+ return hands?HandLandmarker.createFromOptions(files,{...config,numHands:4}):
+ PoseLandmarker.createFromOptions(files,{...config,numPoses:4})
+}
+function startHands(){
+ if(hand||handLoad)return
+ handError=false
+ handLoad=bounded(()=>detector(true),'Hand tracking').then(value=>{hand=value})
+ .catch(e=>{handError=true;console.warn(e)})
+ .finally(()=>{handLoad=null})
+}
+function selectPerson(){
+ el('stats').textContent='SELECT PERSON'
+ el('status').textContent='Body tracking ready · Select a person and confirm'
+ focus.clear();focus.ask()
+ startHands()
 }
 function idle(title='Connect your camera',help='Allow camera access to see yourself and track movement.'){
 el('gate').hidden=false;el('start').textContent='Enable camera';el('promptText').textContent=title;el('help').textContent=help;el('label').textContent='Start camera'
@@ -95,11 +112,11 @@ async function connect(dev){
  stream=s;started=true;el('frontFeed').srcObject=s;hardware.refresh();tr.onended=()=>ended(s);picker.watch(s)
  release(old)
  body=[];hands=[];digits=[];pose3=[];stamp=0;last=-1;fps=0;neutral=undefined;trail=[];handPos=null;grab=false;rig?.clear()
- el('gate').hidden=true;el('stage').classList.add('live');el('label').textContent='Stop camera';el('mode').textContent='LIVE';el('stats').textContent='LOADING TRACKING';el('status').textContent='Loading body and hand tracking…'
+ el('gate').hidden=true;el('stage').classList.add('live');el('label').textContent='Stop camera';el('mode').textContent='LIVE';el('stats').textContent='LOADING BODY';el('status').textContent='Starting body tracking…'
  el('feed').setAttribute('aria-pressed','true');framed.style.visibility='visible'
- if(old&&live){focus.clear();focus.ask();return}
- loading??=init().catch(e=>{loading=null;throw e});await loading;if(id!==trial)return
- live=true;reset(true);focus.clear();focus.ask()
+ if(old&&live){selectPerson();return}
+ loading??=bounded(()=>detector(false),'Body tracking').catch(e=>{loading=null;throw e});pose=await loading;if(id!==trial)return
+ live=true;reset(true);selectPerson()
  }catch(e){
  if(!started)release(s)
  if(id!==trial)throw Error('Connection cancelled.')
@@ -261,14 +278,18 @@ if(v.currentTime!==last&&t-stamp>32){last=v.currentTime;fps=.8*fps+.2*1000/(t-st
 try{
  if(!focus.copy(v))return
  const res=pose.detectForVideo(framed,t),target=focus.update(res.landmarks,t)
- if(!target)return
- const hr=m===8?{landmarks:[]}:hand.detectForVideo(framed,t),keep=target.handIds(hr.landmarks)
+ if(!target){
+ el('stats').textContent=el('subjects').open?'SELECT PERSON':'FINDING PERSON'
+ el('status').textContent=el('subjects').open?el('pickNote').textContent:'Return to camera view'
+ return
+ }
+ const hr=m===8||!hand?{landmarks:[]}:hand.detectForVideo(framed,t),keep=target.handIds(hr.landmarks)
  pose3=res.worldLandmarks?.[target.id]||[]
  digits=keep.map(i=>hr.worldLandmarks?.[i])
  body=smooth(body,res.landmarks[target.id])
  hands=keep.map((j,i)=>smooth(hands[i]||[],hr.landmarks[j]))
 }catch(e){stop();el('err').textContent=e.message;return}
-el('stats').textContent=Math.round(fps)+' FPS';el('status').textContent=(body.length?'Body detected':'Body out of view')+' · '+hands.length+' hands · '+hands.length*21+' hand landmarks'}
+el('stats').textContent=Math.round(fps)+' FPS';el('status').textContent=(body.length?'Body detected':'Body out of view')+(hand?' · '+hands.length+' hands · '+hands.length*21+' hand landmarks':handError?' · Hands unavailable · Restart camera to retry':' · Starting hands…')}
 if(!focus.ready||!body.length)return
 let z=Math.min(W/framed.width,H/framed.height);sx=framed.width*z;sy=framed.height*z;X=(W-sx)/2;Y=(H-sy)/2
 let pt=p=>[X+(on('mirror')?1-p.x:p.x)*sx,Y+p.y*sy]
