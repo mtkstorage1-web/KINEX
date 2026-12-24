@@ -60,15 +60,9 @@
 #cameraSource{display:block;max-width:36vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#config{max-height:90vh}#config .pair button{flex:1}#usePhone{background:#153e39;color:white}#cameraNote{padding:10px 13px;background:#eff6f3;color:#23594a;border-radius:10px}#config details{margin:16px 0;line-height:1.6}#config summary{cursor:pointer;font-weight:600}#config a{color:#186656}
 @media(max-width:620px){#cameraSource{font-size:12px;padding:9px;max-width:34vw}header .pair{gap:5px}}
 
-.framing,#numbers{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0}
-.framing button,#numbers button{padding:8px 12px;font-size:13px}
-.framing [aria-pressed=true],#numbers [aria-pressed=true],#confirmPerson{background:#113934;color:white}
-#subjects{width:min(820px,96vw);max-width:96vw;max-height:96dvh;padding:18px}
-#subjects .row{justify-content:space-between;flex-wrap:wrap}
-#subjects h2{margin:0}
-#finder{position:static;display:block;width:auto;height:auto;max-width:100%;max-height:48dvh;margin:auto;cursor:crosshair}
-.finderWrap{background:#102322;border-radius:12px;overflow:hidden}
-#confirmPerson:disabled{opacity:.45}
+.framing{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:12px 0}
+.framing button{padding:8px 12px;font-size:13px}
+.framing [aria-pressed=true]{background:#113934;color:white}
 #offset{width:min(32vw,200px);accent-color:#146456}
 #raw{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;pointer-events:none}
 
@@ -97,13 +91,10 @@ body.avatar:not(.devices):not(.cameraPreview) #angles:not([hidden]){display:none
 #hardware #units button:disabled{cursor:default;opacity:1}
 #units .attention{color:#b43d11;font-weight:600}
 #healthHelp{margin:8px 0 0;font-size:13px}
-#eyes[aria-pressed=true]{background:#113934;color:white} #tilt{width:100%}#sideBones{object-fit:contain;cursor:crosshair}
+#eyes[aria-pressed=true]{background:#113934;color:white} #tilt{width:100%}#sideBones{object-fit:contain;pointer-events:none}
 #angles figcaption{pointer-events:none}
-#sideTools,#sidePeople{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#sideTools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #sideTools{grid-column:1/-1;background:#11282b;color:white;padding:12px 16px;border-radius:12px}
-#sideTools button{color:#11282b;padding:8px 12px}
-#sideTools button[aria-pressed=true],#sideConfirm{background:#79fadd}
-#sideConfirm{margin-left:auto}
 #sideJoints{font:14px monospace;color:#79fadd;white-space:pre-wrap}
 #hardware #pairPhone{background:#62efd5;color:#092a27;font-weight:650;width:100%}#phoneHelp summary{cursor:pointer;color:#73efda;font-size:13px;margin-top:12px}#foundCams{overflow-wrap:anywhere}#hardware button:disabled{opacity:.55}.avatar #motionCue:not([hidden]){position:absolute;top:54px;left:50%;transform:translateX(-50%);max-width:85%;background:#102b2df2;color:#90ffe2;border-radius:16px;padding:8px 16px;font-weight:700;pointer-events:none;overflow-wrap:anywhere}
 #patternCard{display:grid;gap:6px;background:#143d39;color:#90ffe2;padding:14px;border-radius:12px;overflow-wrap:anywhere}
@@ -113,7 +104,7 @@ body.avatar:not(.devices):not(.cameraPreview) #angles:not([hidden]){display:none
 #avpanel #patternName{box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid #b9cecb;border-radius:8px}
 #undoExample{overflow-wrap:anywhere;min-width:0}
 </style><link rel=stylesheet href="./devices.css">
-<header><strong><i>///</i>KINEX</strong><div id=routes><a href="#lab" id=labLink>Motion Lab</a><a href="#devices" id=deviceLink><svg viewBox="0 0 24 24"><path d="M1 12h5l3-8 5 16 3-8h6"/></svg>Devices</a></div><div class=pair><button id=cameraSource>Camera source</button><button id=settings>Setup</button></div></header><div class="framing"><button data-shape="wide">16:9</button><button data-shape="tall">9:16</button><button id=subject>Select person</button></div>
+<header><strong><i>///</i>KINEX</strong><div id=routes><a href="#lab" id=labLink>Motion Lab</a><a href="#devices" id=deviceLink><svg viewBox="0 0 24 24"><path d="M1 12h5l3-8 5 16 3-8h6"/></svg>Devices</a></div><div class=pair><button id=cameraSource>Camera source</button><button id=settings>Setup</button></div></header><div class="framing"><button data-shape="wide">16:9</button><button data-shape="tall">9:16</button><label for=offset>Adjust crop</label><input id=offset type=range min=0 max=100 value=50></div>
 <div id=hardware hidden>
 <div class=dtop><div><small class=eyebrow>KINEX &nbsp; / &nbsp; HARDWARE</small><h1>Device dashboard</h1></div><span id=countLive>0 / 5 streaming</span></div>
 <div class=deck>
@@ -131,7 +122,7 @@ body.avatar:not(.devices):not(.cameraPreview) #angles:not([hidden]){display:none
 <div id=channels></div><div class=dcard><h2>Tracker diagnostics</h2><div class=tableScroll><div class=unitHead><b>Wearable</b><b>ESP32</b><b>MPU6050</b><b>Motion</b><b>Strap</b><b>Last seen</b><b>Acceleration · XYZ (g)</b><b>Rotation · XYZ (°/s)</b></div><div id=units></div></div><p id=healthHelp>Rotate each tracker to check for movement. No signal means power is unknown. Check power and connection first, then check SDA, SCL and power wiring if the sensor is missing. Use Mark worn to confirm by hand or connect a strap switch for automatic open / closed status.</p></div></div><main><div class=row><h1>Motion Lab</h1><button id=go><span id=label>Start camera</span></button></div>
 
 <div id=angles hidden><figure><video id=frontFeed autoplay muted playsinline></video><figcaption>Front · Position</figcaption></figure><figure><video id=sideFeed autoplay muted playsinline></video><canvas id=sideBones></canvas><figcaption>Side · Depth</figcaption></figure>
-<div id=sideTools><small id=sideAlert style="color:#b7d8dc"></small><b id=sideStatus></b><span id=sidePeople></span><span id=sideJoints></span><label>Facing in side view <select id=profileFacing><option value="0">Auto</option><option value="1">Left</option><option value="-1">Right</option></select></label><small>Place cameras 90° apart. Face the front camera. Tracking starts automatically for one person.</small><button id=sideConfirm disabled>Confirm side person</button></div></div>
+<div id=sideTools><small id=sideAlert style="color:#b7d8dc"></small><b id=sideStatus></b><span id=sideJoints></span><label>Facing in side view <select id=profileFacing><option value="0">Auto</option><option value="1">Left</option><option value="-1">Right</option></select></label><small>Place cameras 90° apart. Face the front camera. Tracking starts automatically for one person.</small></div></div>
 
 <nav></nav><p id=err role=alert></p><div id=sports>
 <div class="row sportsrow"><div id=sportsList></div><div id=tabSport><button id=learn>Learn</button><button id=practice>Practice</button><button id=analysis>Analysis</button></div></div>
@@ -176,10 +167,5 @@ body.avatar:not(.devices):not(.cameraPreview) #angles:not([hidden]){display:none
 <dialog id=config><div class=row><h2>Tracking setup</h2><button id=closeBtn>Close</button></div><p>Use the rear camera of your nearby iPhone as the webcam on your Mac. Camera access may be needed to identify the devices.</p><div class=pair><button id=usePhone>Use iPhone</button><button id=refreshCam>Refresh</button></div><p role=status id=cameraNote></p><label>Video source<select id=cam><option value="">Default camera</option></select></label><button id=useCam>Use selected camera</button>
 <details><summary>Set up Apple Continuity Camera</summary><ol><li>Use macOS Ventura or newer and an iPhone XR or later with iOS 16 or newer. Sign in to the same Apple Account with two-factor authentication.</li><li>On iPhone, turn on Settings → General → AirPlay &amp; Continuity → Continuity Camera.</li><li>Enable Bluetooth and Wi-Fi on both devices. Lock the iPhone, mount it horizontally nearby and aim its rear cameras at you.</li><li>On your Mac, allow camera access and select Use iPhone. If missing, attach a USB cable, trust this Mac, lock the phone again and refresh.</li></ol><a href="https://support.apple.com/en-us/102546" target=_blank rel=noopener>Apple setup guide ↗</a></details><hr><p>Choose the hand on the indicated side of your screen when both are visible.</p><select id=side><option value=1>Screen right</option><option value=-1>Screen left</option></select><h2>ESP32 wearables</h2><p id=info>Connect USB in Devices or run bridge.py on your Mac for Wi-Fi. Acceleration includes gravity. Sensor readings are separate from pose scoring.</p><p>Video stays in this tab. Exports contain numbers only. Reset clears the current session.</p></dialog>
 <video id=raw autoplay muted playsinline></video>
-<dialog id=subjects aria-labelledby=pickTitle>
-<div class=row><h2 id=pickTitle>Select person</h2><button id=stopPick>Stop camera</button></div>
-<div class=framing><button data-shape="wide">16:9</button><button data-shape="tall">9:16</button><label for=offset>Adjust crop</label><input id=offset type=range min=0 max=100 value=50></div>
-<div class=finderWrap><canvas id=finder></canvas></div>
-<p id=pickNote></p><div class=row><div id=numbers></div><button id=confirmPerson disabled>Confirm person</button></div>
-<small>Choose a box or number. Tracking uses body position. Recheck your selection if people cross paths.</small></dialog>
-<script type=module src="./lab.js?v=20"></script></html>
+
+<script type=module src="./lab.js?v=21"></script></html>

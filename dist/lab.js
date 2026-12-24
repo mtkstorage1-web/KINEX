@@ -2,10 +2,10 @@ import {trainer} from './patterns.js'
 const learn=trainer()
 import {scanner} from './scan.js'
 import {bounded} from './startup.js?v=17'
-import {fuse} from './fusion.js?v=19'
+import {fuse} from './fusion.js?v=21'
 import {dashboard} from './devices.js'
-import {rigControls} from './rig.js?v=19'
-import {selection} from './focus.js?v=19'
+import {rigControls} from './rig.js?v=21'
+import {selection} from './focus.js?v=21'
 import {cameraPicker} from './cameras.js'
 import {motion,advance,plus} from './throw.js'
 import {sports} from './sports.js?v=9'
@@ -49,13 +49,12 @@ $('nav').prepend($('nav').lastElementChild);$('nav').prepend($('nav').lastElemen
 reset(true)
 el('reset').onclick=()=>reset(true)
 const on=id=>el(id).getAttribute('aria-pressed')==='true'
-const focus=selection(framed,()=>on('mirror'),stop,paused=>{
+const focus=selection(framed,()=>on('mirror'),paused=>{
  coach.pause(paused)
  if(!paused)return
  body=[];pose3=[];hands=[];digits=[];rig?.clear();trail=[];grab=false;neutral=prev=undefined;lift();handPos=null;game.flight=null;game.path=[]
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
 })
-el('subject').onclick=()=>{if(live)focus.ask();else if(!stream&&el('label').textContent!=='Cancel')el('go').click();else if(stream)dialog.showModal()}
 for(let id of ['mirror','bones','feed'])el(id).onclick=()=>el(id).setAttribute('aria-pressed',!on(id))
 el('settings').onclick=()=>dialog.showModal();el('closeBtn').onclick=()=>dialog.close()
 el('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await el('stage').requestFullscreen()}catch{el('err').textContent='Fullscreen is unavailable in this browser.'}}
@@ -89,7 +88,7 @@ function startHands(){
  .catch(e=>{handError=true;console.warn(e)})
  .finally(()=>{handLoad=null})
 }
-function selectPerson(){
+function beginTracking(){
  el('stats').textContent='FINDING PERSON'
  el('status').textContent='Step into view · Single-person tracking is automatic'
  focus.clear();handFrame=null
@@ -131,9 +130,9 @@ async function connect(dev){
  body=[];hands=[];digits=[];pose3=[];stamp=0;last=-1;fps=0;neutral=undefined;trail=[];handPos=null;grab=false;rig?.clear()
  el('gate').hidden=true;el('stage').classList.add('live');el('label').textContent='Stop camera';el('mode').textContent='LIVE';el('stats').textContent='LOADING BODY';el('status').textContent='Downloading body model…'
  el('feed').setAttribute('aria-pressed','true');framed.style.visibility='visible'
- if(old&&live){selectPerson();return}
+ if(old&&live){beginTracking();return}
  loading??=bounded(()=>scanner(false,()=>detector(false)),'Body tracking').catch(e=>{loading=null;throw e});pose=await loading;if(id!==trial)return
- live=true;reset(true);selectPerson()
+ live=true;reset(true);beginTracking()
  }catch(e){
  if(!started)release(s)
  if(id!==trial)throw Error('Connection cancelled.')
@@ -300,8 +299,8 @@ try{
  fps=.8*fps+.2*1000/Math.max(1,t-stamp);stamp=t
  const target=focus.update(res.landmarks,t)
  if(!target){
- el('stats').textContent=el('subjects').open?'SELECT PERSON':'FINDING PERSON'
- el('status').textContent=el('subjects').open?el('pickNote').textContent:'Return to camera view'
+ el('stats').textContent='FINDING PERSON'
+ el('status').textContent='Return to camera view'
  return
  }
  const hr=m===8||!handFrame||t-handFrame.time>160?{landmarks:[]}:handFrame.result,keep=target.handIds(hr.landmarks)
@@ -374,7 +373,7 @@ a.onpointerdown=e=>{if(m===7&&!pov){dragCam=[e.clientX,az,e.clientY,pitch];a.set
 a.onpointermove=e=>{if(m===7&&dragCam){rotateCam(dragCam[1]+(e.clientX-dragCam[0])*300/W,dragCam[3]+(e.clientY-dragCam[2])*120/H);return}if(m!==6||!e.isPrimary)return;hover=locationOf(e);if(e.pointerId===mouse)mark(hover)}
 a.onpointerup=a.onpointercancel=a.onlostpointercapture=e=>{dragCam=null;if(mouse===e.pointerId){mouse=null;lift();until=performance.now()+300}}
 a.onpointerleave=()=>hover=null
-window.addEventListener('keydown',e=>{if(!el("hardware").hidden||m!==6||dialog.open||el("subjects").open)return
+window.addEventListener('keydown',e=>{if(!el("hardware").hidden||m!==6||dialog.open)return
 let key=e.key.toLowerCase()
 if(e.metaKey||e.ctrlKey){if(key==='z'){e.preventDefault();el(e.shiftKey?'redo':'undo').click()}return}
 if(['d','p','e'].includes(key))setTool({d:'pen',p:'pointer',e:'eraser'}[key])

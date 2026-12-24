@@ -63,11 +63,23 @@ test('front auto-locks and returns after long gaps without a picker',()=>{
  const canvas={width:640,height:480,getContext:()=>({clearRect(){}})}
  const el=id=>nodes[id]??={...canvas,showModal(){this.open=true},close(){this.open=false}}
  globalThis.document={getElementById:el,querySelectorAll:()=>[],body:{classList:{toggle(){}}}}
- const focus=selection(canvas,()=>false,()=>{},()=>{})
+ const focus=selection(canvas,()=>false,()=>{})
  assert.equal(focus.update([points],100).id,0)
  assert.equal(focus.update([],200),null)
  focus.stale(2600)
  assert.equal(focus.update([points],3000).id,0)
  assert.ok(focus.ready)
  assert.ok(!el('subjects').open)
+})
+
+import {autoTarget} from './dist/focus.js'
+test('both cameras can choose among multiple people without input',()=>{
+ const tracker=autoTarget()
+ const person=x=>({x,y:.4,size:.25,aspect:1})
+ const center=person(.52),edge=person(.12)
+ assert.equal(tracker.update([edge,center],100),center)
+ const moved=person(.55)
+ assert.equal(tracker.update([moved,edge],200),moved)
+ assert.equal(tracker.update([],300),null)
+ assert.equal(tracker.update([edge,center],2000),center)
 })

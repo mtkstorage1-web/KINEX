@@ -29,62 +29,45 @@ export function ownHands(target,list,hands){
  const score=(p,h)=>Math.min(...[15,16].map(i=>p.b[i].visibility>.28?Math.hypot((p.b[i].x-h[0].x)*p.aspect,p.b[i].y-h[0].y):Infinity))
  return hands.map((h,i)=>({i,d:score(target,h),other:Math.min(...list.filter(x=>x.id!==target.id).map(x=>score(x,h)))})).filter(x=>x.d<Math.min(.32,target.size*.85)&&x.d+.04<x.other).sort((a,b)=>a.d-b.d).slice(0,2).map(x=>x.i)
 }
-export function selection(frame,mirror,stop,pause){
- const el=id=>document.getElementById(id),panel=el('subjects'),pic=el('finder'),c=pic.getContext('2d'),ctx=frame.getContext('2d')
- let portrait=false,pan=.5,choice=null,locked=false,list=[],visible=[],reason='',stamp=0,missing=0,src=''
- function reacquire(){
- if(panel.open){ask();return}
- clear();pause(true)
+// Prefer continuity. If a target disappears, allow a short gap before
+// choosing the most central visible torso, independently in each camera.
+export function autoTarget(){
+ let previous=null,last=-Infinity
+ function clear(){previous=null;last=-Infinity}
+ function update(list,t){
+  if(t-last>recoveryMs)clear()
+  let target=list.length===1?list[0]:follow(previous,list)
+  if(!target&&!previous&&list.length){
+   const score=p=>Math.abs(p.x-.5)*p.aspect-.35*p.size
+   target=list.reduce((a,b)=>score(a)<=score(b)?a:b)
+  }
+  if(target){previous=target;last=t}
+  return target||null
  }
- function setRatio(p){
- portrait=p;pan=.5;el('offset').value=50
- for(let b of document.querySelectorAll('[data-shape]'))b.setAttribute('aria-pressed',String((b.dataset.shape==='tall')===p))
- document.body.classList.toggle('portrait',p)
- if(locked||panel.open)reacquire()
- }
- function ask(msg='Choose the person to follow.'){
- stamp=0;c.clearRect(0,0,pic.width,pic.height);locked=false;choice=null;missing=0;reason=msg;list=[];visible=[]
- el('subject').textContent='Select person';el('confirmPerson').disabled=true
- el('pickNote').textContent=msg;el('numbers').replaceChildren();pause(true)
- if(!panel.open)panel.showModal()
+ return {clear,update}
+}
+export function selection(frame,mirror,pause){
+ const ctx=frame.getContext('2d'),target=autoTarget(),offset=document.getElementById('offset')
+ let portrait=false,pan=.5,ready=false,stamp=0,src=''
+ function setReady(value){
+  if(ready!==value){ready=value;pause(!ready)}
  }
  function clear(){
- locked=false;choice=null;missing=0;src='';if(panel.open)panel.close();el('subject').textContent='Select person'
- ctx.clearRect(0,0,frame.width,frame.height);c.clearRect(0,0,pic.width,pic.height)
+  target.clear();setReady(false);src='';stamp=0
+  ctx.clearRect(0,0,frame.width,frame.height)
  }
- function draw(){
- if(!panel.open)return
- const w=frame.width,h=frame.height
- if(pic.width!==w||pic.height!==h){pic.width=w;pic.height=h}
- c.save();if(mirror()){c.translate(w,0);c.scale(-1,1)}c.drawImage(frame,0,0);c.restore()
- visible=list.map(p=>({p,l:(mirror()?1-p.right:p.left)*w,r:(mirror()?1-p.left:p.right)*w,t:p.top*h,b:p.bottom*h})).sort((a,b)=>a.l-b.l)
- let n=visible.length,s=Math.max(22,w/31,h/31)
- if(el('numbers').children.length!==n){
- el('numbers').replaceChildren()
- visible.forEach((_,i)=>{let b=document.createElement('button');b.textContent='Person '+(i+1);b.onclick=()=>{choice=visible[i]?.p;draw()};el('numbers').append(b)})}
- visible.forEach(({p,l,r,t,b},i)=>{
- let picked=p===choice,col=picked?'#72ffce':'#ffffff'
- c.strokeStyle=col;c.lineWidth=s*.1;c.shadowColor='#0d232a';c.shadowBlur=5;c.strokeRect(l,t,r-l,b-t);c.shadowBlur=0
- c.fillStyle=col;c.fillRect(l,t,s,s);c.fillStyle='#112728';c.font='bold '+Math.round(s*.69)+'px Arial';c.textAlign='center';c.fillText(i+1,l+s/2,t+s*.75)
- el('numbers').children[i].setAttribute('aria-pressed',String(picked))
- })
- el('pickNote').textContent=choice?'Check the highlighted box, then confirm.':n?reason:'Keep your face and both shoulders in view.'
- el('confirmPerson').disabled=!choice
+ function setRatio(p){
+  clear();portrait=p;pan=.5;offset.value=50
+  for(const b of document.querySelectorAll('[data-shape]'))b.setAttribute('aria-pressed',String((b.dataset.shape==='tall')===p))
+  document.body.classList.toggle('portrait',p)
  }
- pic.onclick=e=>{
- let rect=pic.getBoundingClientRect(),x=(e.clientX-rect.left)*pic.width/rect.width,y=(e.clientY-rect.top)*pic.height/rect.height
- let dist=p=>Math.hypot((mirror()?1-p.x:p.x)*pic.width-x,p.y*pic.height-y)
- choice=visible.filter(b=>x>=b.l&&x<=b.r&&y>=b.t&&y<=b.b).map(b=>b.p).sort((a,b)=>dist(a)-dist(b))[0]||null;draw()
- }
- el('confirmPerson').onclick=()=>{if(!choice||performance.now()-stamp>900)return;locked=true;missing=0;panel.close();pause(false);el('subject').textContent='✓ Change person'}
- el('stopPick').onclick=stop;panel.oncancel=e=>{e.preventDefault();stop()}
- for(let b of document.querySelectorAll('[data-shape]'))b.onclick=()=>setRatio(b.dataset.shape==='tall')
- el('offset').oninput=e=>{pan=e.target.value/100;choice=null;list=[];draw()}
+ for(const b of document.querySelectorAll('[data-shape]'))b.onclick=()=>setRatio(b.dataset.shape==='tall')
+ offset.oninput=e=>{pan=e.target.value/100;clear()}
  setRatio(false)
- return {ask,clear,get ready(){return locked&&!missing},
+ return {clear,get ready(){return ready},
  copy(v){
  let w=v.videoWidth,h=v.videoHeight;if(!w||!h)return false
- if((locked||panel.open)&&src&&src!==w+'x'+h)reacquire()
+ if(src&&src!==w+'x'+h)clear()
  src=w+'x'+h
  let xPan=mirror()&&w/h>(portrait?9/16:16/9)?1-pan:pan
  const area=crop(w,h,portrait,xPan)
@@ -94,26 +77,11 @@ export function selection(frame,mirror,stop,pause){
  ctx.drawImage(v,...area,0,0,W,H);return true
  },
  update(sets,t){
- if(locked&&t-stamp>1600)reacquire()
- stamp=t;list=people(sets,frame.width/frame.height)
- if(!panel.open&&list.length===1){
- if(!locked||missing){pause(false);el('subject').textContent='✓ Change person'}
- choice=list[0];locked=true;missing=0
- }else if(!panel.open&&!locked&&list.length>1){
- ask('Multiple people detected. Choose one.');return null
- }
- if(choice){
- const next=missing&&t-missing>recoveryMs?null:follow(choice,list)
- if(next){choice=next;if(missing){missing=0;pause(false)}}
- else if(locked){
- if(list.length>1||missing&&t-missing>recoveryMs)reacquire()
- else if(!missing){missing=t;pause(true)}
- return null
- }else choice=null
- }
- if(!locked){draw();return null}
- return {id:choice.id,handIds:hs=>ownHands(choice,list,hs)}
+  stamp=t
+  const list=people(sets,frame.width/frame.height),choice=target.update(list,t)
+  setReady(!!choice)
+  return choice?{id:choice.id,handIds:hs=>ownHands(choice,list,hs)}:null
  },
- stale(t){if(stamp&&t-stamp>1600&&(locked||choice))reacquire()}
+ stale(t){if(stamp&&t-stamp>1600)clear()}
  }
 }

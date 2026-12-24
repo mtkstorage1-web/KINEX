@@ -1,4 +1,4 @@
-import {sideTracking} from './side.js?v=19'
+import {sideTracking} from './side.js?v=21'
 const phone=d=>/iphone|continuity|apple camera/i.test(d.label)&&!/desk\s*view/i.test(d.label)
 const mac=d=>/facetime|macbook|built.in|studio display|imac/i.test(d.label)&&!phone(d)
 const release=s=>s?.getTracks().forEach(t=>t.stop())
@@ -98,7 +98,7 @@ export function dual(primary,connect,makeTracker=sideTracking){
  const main=list.find(d=>mac(d)&&d.deviceId!==target.deviceId)
  if(!main)return note('Select the Mac camera under Setup first, then start the side view.')
  if(!isMain(main)){
- note('Starting Mac camera. Confirm yourself in the main view.')
+ note('Starting Mac camera. Tracking starts automatically.')
  await connect(main.deviceId)
  if(!primary()||key(primary())&&key(primary())!==main.deviceId)return
  // Changing the main stream also shuts down the previous side session.

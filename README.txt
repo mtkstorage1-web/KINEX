@@ -57,11 +57,11 @@ Scores compare 3D segment directions to illustrative reference poses. They do no
 Apple Continuity Camera
 Open KINEX on your Mac. Put your locked iPhone in landscape orientation nearby with the rear camera facing you. Turn on Wi-Fi and Bluetooth and use the same Apple Account with two-factor authentication. Under Camera source, choose Use iPhone. If the label is different, select the device manually and click Use selected camera. The browser must have camera permission. If it does not list the phone, connect by USB, trust the Mac, lock the phone and select Refresh. See https://support.apple.com/en-us/102546
 
-Framing and manual tracking
-Choose 16:9 or 9:16, adjust the crop, then click a numbered box or Person button and Confirm person. Keep both shoulders visible. Change person opens the picker again. Changing camera or framing requires confirmation. Up to four poses are detected. Position matching may mix up people crossing paths. The hand controls require visible wrists near the selected person's hands.
+Automatic tracking
+Both views acquire a visible torso automatically. Keep one person in both views. With additional people, each camera independently prefers its previous target, then a central subject. Identity is not verified across views. Adjust framing with the aspect ratio and crop controls.
 
 First-person view
-Start your main camera, confirm the person and select Avatar → First-person POV. Raise your hands and adjust Look down to frame them. The virtual camera follows estimated head movement in a 3D studio. It does not reproduce the physical room or track eye gaze. Keep your face, shoulders and hands visible. Return with Full body or Upper body. Requires WebGL.
+Start your main camera, select Avatar → First-person POV. Raise your hands and adjust Look down to frame them. The virtual camera follows estimated head movement in a 3D studio. It does not reproduce the physical room or track eye gaze. Keep your face, shoulders and hands visible. Return with Full body or Upper body. Requires WebGL.
 
 Device dashboard
 Choose Devices in the header for main and side camera controls, USB, local Wi-Fi, and the five tracker channels. Select a tile to inspect X, Y and Z. Mini graphs show acceleration. The larger graphs show acceleration including gravity and angular velocity in board coordinates. Each plot scales independently. Choose a 5, 10 or 30 second window. Freeze holds the graph snapshot while the diagnostics table and 30-second in-memory buffer continue updating. Resume returns to the latest readings. Plots use dashboard updates at about 10 Hz, so rapid peaks can be missed. Sensor waveforms are not saved on reload. Motion Lab sessions can continue while inspecting Devices.
