@@ -202,6 +202,8 @@
       }
     };
     window.addEventListener('beforeunload', stop);
+    // Immediately open local camera preview on page load (whether connected or not)
+    openStream().then(() => setStatus('Camera ready · tap Start Streaming')).catch(e => setStatus('Tap Start Streaming to enable camera'));
   </script>
 </body>
 </html>
