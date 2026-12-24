@@ -1,5 +1,5 @@
 // One in-flight bitmap per detector. Never queue old camera frames.
-export async function scanner(hands,fallback){
+export async function scanner(hands,fallback,quality='full'){
  if(typeof Worker==='undefined'||!globalThis.OffscreenCanvas||!globalThis.createImageBitmap)return fallback()
  let worker,pending,local,closed=false
  function send(message,transfer=[]){
@@ -16,10 +16,10 @@ export async function scanner(hands,fallback){
  if(closed)local.close()
  }
  try{
- worker=new Worker(new URL('./scan-worker.js',import.meta.url))
+ worker=new Worker(new URL('./scan-worker.js?v=23',import.meta.url))
  worker.onmessage=({data})=>data.error?pending.reject(Error(data.error)):pending.resolve(data)
  worker.onerror=e=>pending.reject(Error(e.message))
- await send({hands})
+ await send({hands,quality})
  }catch(e){await downgrade(e)}
  return {
  async detectForVideo(canvas,time){

@@ -74,3 +74,10 @@ Spine and neck motion is estimated from the hip, shoulder and head landmarks. Dr
 Boxing • Muay Thai
 Choose Boxing for free play or a 45-second reaction round. Choose your lead hand, start the camera, and stand in view. Return to a relaxed guard between actions. Raise both hands for a high guard. The front camera works alone. An optional perpendicular side camera contributes depth. The fighter performs authored clips triggered by detected motion, with no live pose retargeting in this mode.
 Technique vocabulary references include https://muaythai.com/muay-thai-techniques/ and https://www.ambushmuaythai.com/foundations . The coordinates and timing in strikes.js are illustrative original keyframes. Detection uses normalized distances, motion history and thresholds. The tests use synthetic poses and do not measure accuracy on athletes. No athlete recordings or trained strike classifier are bundled.
+
+Dynamic boxing stance and 3D tracking
+Stand upright in view and press Recenter to establish your baseline. Keep both feet visible where possible. Crouch depth is estimated from chest travel and the supporting leg. The fighter blends that estimate into its authored strikes. The percentage describes the animation range, not a physical measurement.
+Setup lets you change the front model. Full is the default on both cameras. Heavy trades speed for model complexity. Lite is available for slower devices. The side camera stays on Full.
+Google MediaPipe Pose Landmarker float16 v1 models, retrieved unmodified from:
+https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task
+https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/1/pose_landmarker_heavy.task

@@ -1,4 +1,4 @@
-import {scanner} from './scan.js'
+import {scanner} from './scan.js?v=23'
 import {bounded} from './startup.js'
 import {people,autoTarget} from './focus.js?v=21'
 const edges=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32],[0,7],[0,8],[7,11],[8,12]]
@@ -30,7 +30,7 @@ export function joint(b,ratio,indices){
 async function detector(){
  const {FilesetResolver,PoseLandmarker}=await import('./vision_bundle.mjs')
  const files=await FilesetResolver.forVisionTasks('./wasm')
- return PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'./pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:2})
+ return PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'./pose_landmarker_full.task'},runningMode:'VIDEO',numPoses:1})
 }
 export function sideTracking(video,load=detector){
  const $=id=>document.getElementById(id),canvas=$('sideBones'),ctx=canvas.getContext('2d'),target=autoTarget(),status=$('sideStatus'),metrics=$('sideJoints')

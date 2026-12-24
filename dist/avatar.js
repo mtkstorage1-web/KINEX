@@ -110,8 +110,9 @@ const sides=[0,1].map(i=>{
  return ank.y-.088
  }
 })
-let prev=[],floor=null,prevRotation=false,lastMirror
-function update(world,b,hands,handWorld,mirror){
+let contraction=0,prev=[],floor=null,prevRotation=false,lastMirror
+function update(world,b,hands,handWorld,mirror,compression=0){
+ contraction+=(compression-contraction)*(prevRotation ? .48 : 1)
  if(lastMirror!==mirror){prev=[];prevRotation=false;lastMirror=mirror}
  const d=mirror?1:-1,transform=p=>V(-d*p.x,-p.y,-p.z)
  const w=world.map((p,i)=>{let x=transform(p);return prev[i]?mix(prev[i],x,.55):x});prev=w
@@ -121,7 +122,7 @@ function update(world,b,hands,handWorld,mirror){
  if(side.lengthSq()>.0025)chest.quaternion.slerp(q,smoothing)
  if(sub(w[24],w[23]).lengthSq()>.0025)pelvis.quaternion.slerp(hips,smoothing)
  q=chest.quaternion;hips=pelvis.quaternion
- const base=V(),shoulder=step(base,up.clone().applyQuaternion(q),.52)
+ const base=V(),shoulder=step(base,up.clone().applyQuaternion(q),.52-.065*contraction)
  chest.position.copy(shoulder)
  // Spine twist is inferred between measured hip and shoulder orientations.
  spine.forEach((joint,i)=>{
@@ -147,7 +148,7 @@ function update(world,b,hands,handWorld,mirror){
  return used.size
 }
 root.visible=false
-return {root,head,chest,update,setBoxing(active){boxingParts.forEach(toggle=>toggle(active))},clear(){root.visible=false;prev=[];floor=null;prevRotation=false}}
+return {root,head,chest,update,setBoxing(active){boxingParts.forEach(toggle=>toggle(active))},clear(){root.visible=false;prev=[];floor=null;prevRotation=false;contraction=0;root.position.z=0}}
 }
 export function eyeView(rig,camera,tilt,reset){
  const facing=V(0,0,1).applyQuaternion(rig.head.quaternion)

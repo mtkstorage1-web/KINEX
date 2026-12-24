@@ -1,11 +1,11 @@
-import {boxing} from './boxing.js'
+import {boxing} from './boxing.js?v=23'
 import {trainer} from './patterns.js'
 const learn=trainer()
-import {scanner} from './scan.js'
+import {scanner} from './scan.js?v=23'
 import {bounded} from './startup.js?v=17'
 import {fuse} from './fusion.js?v=21'
 import {dashboard} from './devices.js'
-import {rigControls} from './rig.js?v=21'
+import {rigControls} from './rig.js?v=23'
 import {selection} from './focus.js?v=21'
 import {cameraPicker} from './cameras.js'
 import {motion,advance,plus} from './throw.js'
@@ -68,8 +68,31 @@ for(let id of ['mirror','bones','feed'])el(id).onclick=()=>el(id).setAttribute('
 el('settings').onclick=()=>dialog.showModal();el('closeBtn').onclick=()=>dialog.close()
 el('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await el('stage').requestFullscreen()}catch{el('err').textContent='Fullscreen is unavailable in this browser.'}}
 let handLoad,handError=false
-async function detector(hands){
- const model=hands?'hand_landmarker':'pose_landmarker_lite'
+const quality=el('quality')
+try{
+ const saved=localStorage.getItem('kinex.quality')
+ if(['lite','full','heavy'].includes(saved))quality.value=saved
+}catch{}
+function loadPose(level){
+ return bounded(()=>scanner(false,()=>detector(false,level),level),'Body tracking').then(engine=>{engine.level=level;return engine})
+}
+quality.onchange=async()=>{
+ const level=quality.value,note=el('qualityNote'),old=pose
+ quality.disabled=true
+ note.textContent='Loading '+level+'…'
+ try{
+ const engine=await loadPose(level)
+ pose=engine;loading=Promise.resolve(engine)
+ // Let a scan already running on the previous worker finish.
+ function releaseOld(){if(scanning)setTimeout(releaseOld,10);else old?.close()}
+ if(old)releaseOld()
+ try{localStorage.setItem('kinex.quality',level)}catch{}
+ note.textContent='Front: '+level+' · Side: full'
+ }catch(e){quality.value=old?.level||'full';note.textContent='Could not switch trackers. '+e.message}
+ finally{quality.disabled=false}
+}
+async function detector(hands,level='full'){
+ const model=hands?'hand_landmarker':'pose_landmarker_'+level
  const [{files,HandLandmarker,PoseLandmarker},modelAssetBuffer]=await Promise.all([
  import('./vision_bundle.mjs').then(async({FilesetResolver,HandLandmarker,PoseLandmarker})=>{
  const files=await FilesetResolver.forVisionTasks('./wasm')
@@ -88,7 +111,7 @@ async function detector(hands){
  const config={baseOptions:{modelAssetBuffer},runningMode:'VIDEO'}
  if(!hands&&stream)el('status').textContent='Starting tracking engine…'
  return hands?HandLandmarker.createFromOptions(files,{...config,numHands:2}):
- PoseLandmarker.createFromOptions(files,{...config,numPoses:2})
+ PoseLandmarker.createFromOptions(files,{...config,numPoses:1})
 }
 function startHands(){
  if(hand||handLoad)return
@@ -140,7 +163,11 @@ async function connect(dev){
  el('gate').hidden=true;el('stage').classList.add('live');el('label').textContent='Stop camera';el('mode').textContent='LIVE';el('stats').textContent='LOADING BODY';el('status').textContent='Downloading body model…'
  el('feed').setAttribute('aria-pressed','true');framed.style.visibility='visible'
  if(old&&live){beginTracking();return}
- loading??=bounded(()=>scanner(false,()=>detector(false)),'Body tracking').catch(e=>{loading=null;throw e});pose=await loading;if(id!==trial)return
+ if(!loading){
+ quality.disabled=true
+ loading=loadPose(quality.value).catch(e=>{loading=null;throw e}).finally(()=>{quality.disabled=false})
+ }
+ pose=await loading;if(id!==trial)return
  live=true;reset(true);beginTracking()
  }catch(e){
  if(!started)release(s)
@@ -418,7 +445,7 @@ if(el('signals').innerHTML!==html)el('signals').innerHTML=html
 function loadAvatar(){
  if(rig||rigLoad)return
  el('msg').textContent='Loading 3D character…'
- rigLoad=import('./avatar.js?v=22').then(mod=>{rig=mod.studio(el('robot'));rig.setBoxing(m===9);avatarStamp=-1}).catch(e=>{
+ rigLoad=import('./avatar.js?v=23').then(mod=>{rig=mod.studio(el('robot'));rig.setBoxing(m===9);avatarStamp=-1}).catch(e=>{
  rigLoad=null
  if(m===7||m===9){m=0;reset();el('err').textContent='3D view unavailable. Enable WebGL and reopen Avatar. '+e.message}
  })
@@ -450,7 +477,9 @@ function showAvatar(t){
  avatarStamp=key
  goal=fuse(pose3,body,sample,stamp,el('profileFacing').value)
  }
- const n=rig.update(goal.world,goal.body,hands,digits,pov?false:on('mirror'))
+ const spineHeight=((goal.world[23].y+goal.world[24].y)-(goal.world[11].y+goal.world[12].y))/2
+ const compression=Math.max(0,Math.min(1,(.46-spineHeight)/.19))
+ const n=rig.update(goal.world,goal.body,hands,digits,pov?false:on('mirror'),compression)
  if(changed){
  learn(stamp,goal.world,goal.body)
  const fused=goal

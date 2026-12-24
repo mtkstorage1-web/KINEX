@@ -1,7 +1,11 @@
-import {moves,clip,detector} from './strikes.js'
+import {moves,clip,detector} from './strikes.js?v=23'
+import {posture,crouch} from './posture.js'
 const ids=Object.keys(moves)
 export function boxing(){
  const el=id=>document.getElementById(id)
+ const stanceTracker=posture()
+ let depth=0,bend=0,lastDraw=0
+ el('standTall').onclick=()=>{stanceTracker.reset();depth=0}
  const sensor=detector(),idle=clip('guard'),menu=el('moveMenu')
  let current,next,stamp=-1,score=0,combo=0,cue='',end=0,lastCue=0,feedback='',notice=0,seen=0
  const lead=()=>Number(el('stance').value)
@@ -25,6 +29,7 @@ export function boxing(){
  notice=t+520
  }
  function reset(){
+ stanceTracker.reset();depth=bend=lastDraw=0
  current=next=null;stamp=-1;end=combo=score=seen=notice=0;cue='';sensor.reset()
  el('bout').textContent='Start 45 s round';menu.inert=false
  display('strikeName','Ready')
@@ -61,6 +66,7 @@ export function boxing(){
  }
  if(measurement&&measurement.time!==stamp){
  stamp=measurement.time;seen=t
+ depth=stanceTracker.read(measurement.world,measurement.body,stamp)
  if(!current?.preview){
  const event=sensor.read(measurement.world,measurement.body,stamp,lead())
  if(event){
@@ -70,6 +76,11 @@ export function boxing(){
  }
  }
  const tracking=seen&&t-seen<450
+ const target=tracking&&!current?.preview&&!['teep','round','knee'].includes(current?.name)?depth:0
+ bend+=(target-bend)*(1-Math.exp(-Math.min(90,t-lastDraw)/42))
+ lastDraw=t
+ if(bend<.012)bend=0
+ display('stanceDepth',!tracking?'Stand upright':bend>.12?'Crouch · '+Math.round(bend*100)+'%':'Standing')
  el('bout').disabled=!tracking&&!end
  display('ringHint',tracking?'Camera active · Return to guard between moves':'Start camera or preview a move')
  display('ringScore',score+' pts · ×'+combo)
@@ -81,7 +92,9 @@ export function boxing(){
  const pose=current?current.sample((t-current.at)/current.duration):idle(0)
  const breathe=.007*Math.sin(t*.004)
  for(const i of [0,7,8,11,12,13,14,15,16])pose[i].y+=breathe
- rig.update(pose,pose,[],[],false)
+ crouch(pose,bend)
+ rig.update(pose,pose,[],[],false,bend)
+ rig.root.position.z=-.14*bend
  rig.render(width,height,.87,false,false,.36,.035)
  }
  return {reset,tick}

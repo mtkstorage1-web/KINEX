@@ -93,7 +93,7 @@ export function detector(){
   if(!armed)return null
   for(const i of [0,1]){
    const o=obs[i]
-   if(o.leg&&o.knee<.21){
+   if(o.leg&&o.knee<.21&&(!obs[1-i].leg||obs[1-i].knee-o.knee>.12)){
     if(o.lift<.27&&o.extension>.58){
      const wide=previous.some(x=>x.obs[i].spread>.20)
      return fire(wide?'round':'teep',i)
