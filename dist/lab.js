@@ -87,7 +87,7 @@ quality.onchange=async()=>{
  function releaseOld(){if(scanning)setTimeout(releaseOld,10);else old?.close()}
  if(old)releaseOld()
  try{localStorage.setItem('kinex.quality',level)}catch{}
- note.textContent='Front: '+level+' · Side: full'
+ note.textContent='Front & Side: '+level
  }catch(e){quality.value=old?.level||'full';note.textContent='Could not switch trackers. '+e.message}
  finally{quality.disabled=false}
 }

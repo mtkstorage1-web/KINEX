@@ -28,9 +28,16 @@ export function joint(b,ratio,indices){
  return value
 }
 async function detector(){
- const {FilesetResolver,PoseLandmarker}=await import('./vision_bundle.mjs')
+ const level=document.getElementById('quality')?.value||'full'
+ const [{FilesetResolver,PoseLandmarker},modelAssetBuffer]=await Promise.all([
+  import('./vision_bundle.mjs'),
+  fetch('./pose_landmarker_'+level+'.task',{cache:'force-cache',signal:AbortSignal.timeout(120000)}).then(async r=>{
+   if(!r.ok)throw Error('pose_landmarker_'+level+' download failed ('+r.status+')')
+   return new Uint8Array(await r.arrayBuffer())
+  })
+ ])
  const files=await FilesetResolver.forVisionTasks('./wasm')
- return PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'./pose_landmarker_full.task'},runningMode:'VIDEO',numPoses:1})
+ return PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer},runningMode:'VIDEO',numPoses:1})
 }
 export function sideTracking(video,load=detector){
  const $=id=>document.getElementById(id),canvas=$('sideBones'),ctx=canvas.getContext('2d'),target=autoTarget(),status=$('sideStatus'),metrics=$('sideJoints')
