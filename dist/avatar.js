@@ -47,6 +47,7 @@ function limb(radius){
  shell(armorPart,signal,-.32,.86,.055,.86,[[0,-.5],[1,-.5],[1,.5],[0,.5]])
  return (a,b)=>{joint.position.copy(a);connect(core,a,b,radius*.62);connect(armorPart,b,a,radius*1.15)}
 }
+const boxingParts=[]
 const sides=[0,1].map(i=>{
  const clavicle=mesh(root,cyl,trim)
  const wrist=group()
@@ -65,6 +66,13 @@ const sides=[0,1].map(i=>{
  oval(palm,ceramic,0,.043,.012,.044,.052,.02)
  const bits=Array.from({length:20},(_,j)=>mesh(root,cyl,j%4===0?carbon:ceramic))
  const joints=bits.map((_,j)=>oval(root,j%4===3?signal:trim,0,0,0,.011,.011,.011))
+ const glove=group(),leather=mat(i?0x177e88:0xe94d32,.1,.44)
+ oval(glove,leather,0,.079,0,.086,.099,.081)
+ oval(glove,leather,.045,.043,.04,.055,.065,.04)
+ oval(glove,carbon,0,-.006,0,.068,.05,.067)
+ oval(glove,ceramic,0,.004,0,.069,.009,.068)
+ glove.visible=false
+ boxingParts.push(active=>{glove.visible=active;for(const item of [palm,...bits,...joints])item.visible=!active})
  return (w,b,q,base,shoulder,hips,hand,mirror)=>{
  let d=(i?1:-1)*mirror,side=V(d,0,0).applyQuaternion(q)
  const dir=(a,c,f)=>b[a]?.visibility>.46&&b[c]?.visibility>.46?unit(sub(w[c],w[a])):unit(f)
@@ -96,6 +104,7 @@ const sides=[0,1].map(i=>{
  let local=V((j-2.3)*.021*d*(j===0?1.48:1),(j===0?.045:.088)+n*[.020,.026,.029,.026,.019][j],.007*n)
  tips.push(wr.clone().add(local.applyQuaternion(palm.quaternion)))}
  }
+ glove.position.copy(wr);glove.quaternion.copy(palm.quaternion)
  wrist.quaternion.copy(palm.quaternion)
  bits.forEach((o,j)=>{connect(o,tips[j%4===0?0:j],tips[j+1],.009);joints[j].position.copy(tips[j+1])})
  return ank.y-.088
@@ -138,7 +147,7 @@ function update(world,b,hands,handWorld,mirror){
  return used.size
 }
 root.visible=false
-return {root,head,chest,update,clear(){root.visible=false;prev=[];floor=null;prevRotation=false}}
+return {root,head,chest,update,setBoxing(active){boxingParts.forEach(toggle=>toggle(active))},clear(){root.visible=false;prev=[];floor=null;prevRotation=false}}
 }
 export function eyeView(rig,camera,tilt,reset){
  const facing=V(0,0,1).applyQuaternion(rig.head.quaternion)
@@ -170,8 +179,19 @@ for(let j=-2;j<=2;j++){
  ring.position.set(j*1.12,1.46,2.97);range.add(ring)
  }
 }
+const ring=new T.Group()
+ring.visible=false;scene.add(ring)
+const post=new T.BoxGeometry(.10,1.6,.10)
+for(const x of [-1.65,1.65]){
+ const m=new T.Mesh(post,new T.MeshStandardMaterial({color:x<0?0xe74c32:0x159a9a}))
+ m.position.set(x,.8,-1.4);ring.add(m)
+}
+for(let i=0;i<4;i++){
+ const rope=new T.Mesh(new T.CylinderGeometry(.018,.018,3.3,12),new T.MeshStandardMaterial({color:i===3?0xef6742:0x6b9499}))
+ rope.rotation.z=Math.PI/2;rope.position.set(0,.39+i*.33,-1.4);ring.add(rope)
+}
 let width,height,wasEye=false
-return {...rig,render(W,H,angle,upper,pov=false,tilt=.36,elevation=0){
+return {...rig,setBoxing(active){ring.visible=active;rig.setBoxing(active)},render(W,H,angle,upper,pov=false,tilt=.36,elevation=0){
  const eye=pov&&rig.root.visible
  range.visible=eye;rig.head.visible=!eye
  if(eye!==wasEye){camera.fov=eye?88:32;camera.updateProjectionMatrix()}

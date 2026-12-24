@@ -103,6 +103,21 @@ body.avatar:not(.devices):not(.cameraPreview) #angles:not([hidden]){display:none
 #trainingPanel summary{cursor:pointer;font-weight:600}
 #avpanel #patternName{box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid #b9cecb;border-radius:8px}
 #undoExample{overflow-wrap:anywhere;min-width:0}
+#ringHUD,#fightPanel,.boxing #gate,.boxing #framed,.boxing #metricsPanel,.boxing .tags,.boxing #msg,.boxing #stage .tools button:not(#full),body.boxing:not(.devices) #angles:not([hidden]){display:none}
+.boxing #robot,.boxing #fightPanel,.boxing #ringHUD{display:block}
+.boxing #stage{background:radial-gradient(ellipse at 48% 37%,#225d65,#091622 76%);min-height:510px}
+#ringHUD{position:absolute;inset:18px;pointer-events:none;text-align:center}
+#ringHUD .row{justify-content:space-between;color:#94ffdf;font:700 15px monospace}
+#ringCue{display:block;font-size:clamp(18px,2vw,26px);letter-spacing:-.04em}
+#strikeName{position:absolute;bottom:2px;left:0;font-weight:800;background:#ff744d;color:#171c24;padding:8px 18px;border-radius:30px;white-space:nowrap}
+#fightPanel h2{margin:8px 0}#fightPanel p{font-size:14px;line-height:1.5}
+#fightPanel small{font-size:12px;letter-spacing:.02em}
+#fightPanel label{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#bout{width:100%;margin-top:16px;background:#123b39;color:white}
+#moveMenu{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:12px 0}
+#moveMenu button{padding:10px 1px;font-size:13px;justify-content:center;background:#e2efec}
+#bout:disabled,#moveMenu[inert]{opacity:.45}
+@media(min-width:900px){nav{grid-template-columns:repeat(10,minmax(0,1fr))}}
 </style><link rel=stylesheet href="./devices.css">
 <header><strong><i>///</i>KINEX</strong><div id=routes><a href="#lab" id=labLink>Motion Lab</a><a href="#devices" id=deviceLink><svg viewBox="0 0 24 24"><path d="M1 12h5l3-8 5 16 3-8h6"/></svg>Devices</a></div><div class=pair><button id=cameraSource>Camera source</button><button id=settings>Setup</button></div></header><div class="framing"><button data-shape="wide">16:9</button><button data-shape="tall">9:16</button><label for=offset>Adjust crop</label><input id=offset type=range min=0 max=100 value=50></div>
 <div id=hardware hidden>
@@ -144,8 +159,16 @@ body.avatar:not(.devices):not(.cameraPreview) #angles:not([hidden]){display:none
 <div id=reports hidden><div class=row><h2>Performance history</h2><button id=downloadReport>Export CSV</button></div><div id=latest></div><div id=history></div></div>
 <p class=sportNote>Reference poses are illustrative. Match scores estimate joint direction from one camera. Practice without equipment and leave room to move. Only session summaries are saved on this device.</p>
 </div>
-<section><article><div id=stage><canvas id=robot></canvas><canvas id=framed></canvas><canvas id=view></canvas><div id=gate><svg viewBox="0 0 24 24"><path d="M2 5h14v14H2ZM16 10l6-4v12l-6-4"/></svg><h2 id=promptText>Connect your camera</h2><small id=help>Allow camera access to see yourself and track movement.</small><button id=start>Enable camera</button></div><div id=bar><button id=pointer>Pointer</button><button id=pen>Draw</button><button id=eraser>Erase</button></div><div class=tags><span id=mode>OFFLINE</span><span id=stats>CAMERA OFF</span></div><div id=msg></div><output id=motionCue hidden></output><div class=tools><button id=mirror title=Mirror aria-pressed=true><span>Mirror</span></button><button id=bones title=Skeleton aria-pressed=true><span>Skeleton</span></button><button id=feed title=Video aria-pressed=true><span>Video</span></button><button id=full title=Fullscreen></button></div></div><div id=tip></div></article>
-<aside><div id=avpanel><h2>Avatar studio</h2><p>Stand facing the camera. Keep your shoulders and hands visible.</p>
+<section><article><div id=stage><canvas id=robot></canvas><canvas id=framed></canvas><canvas id=view></canvas><div id=ringHUD><div class=row><b id=ringScore></b><b id=ringTime></b></div><strong id=ringCue></strong><output id=strikeName></output></div><div id=gate><svg viewBox="0 0 24 24"><path d="M2 5h14v14H2ZM16 10l6-4v12l-6-4"/></svg><h2 id=promptText>Connect your camera</h2><small id=help>Allow camera access to see yourself and track movement.</small><button id=start>Enable camera</button></div><div id=bar><button id=pointer>Pointer</button><button id=pen>Draw</button><button id=eraser>Erase</button></div><div class=tags><span id=mode>OFFLINE</span><span id=stats>CAMERA OFF</span></div><div id=msg></div><output id=motionCue hidden></output><div class=tools><button id=mirror title=Mirror aria-pressed=true><span>Mirror</span></button><button id=bones title=Skeleton aria-pressed=true><span>Skeleton</span></button><button id=feed title=Video aria-pressed=true><span>Video</span></button><button id=full title=Fullscreen></button></div></div><div id=tip></div></article>
+<aside><div id=fightPanel>
+<small>MUAY THAI &nbsp; / &nbsp; 01</small><h2>Shadow boxing</h2>
+<p id=ringHint>Start camera or preview a move</p>
+<label>Lead hand <select id=stance><option value=0>Left · Orthodox</option><option value=1>Right · Southpaw</option></select></label>
+<button id=bout>Start 45 s round</button>
+<p>Match the call within 5 seconds. Each match earns 100 points plus a streak bonus.</p>
+<hr><h2>Preview moves</h2><div id=moveMenu></div>
+<small>Stand far enough back to show your full body. Only the recognized move controls the fighter. Previews do not score.</small>
+</div><div id=avpanel><h2>Avatar studio</h2><p>Stand facing the camera. Keep your shoulders and hands visible.</p>
 <div class=pair><button id=whole aria-pressed=true>Full body</button><button id=upper aria-pressed=false>Upper body</button></div>
 <button id=sideSetup hidden style="width:100%;margin-top:8px">Show camera previews</button><button id=eyes aria-pressed=false style="width:100%;margin-top:8px">First-person POV</button>
 <div id=eyeOptions hidden><p>Raise your hands in front of you. Turn your head gently while keeping your face visible.</p><div class=row><label for=tilt>Look down</label><small id=tiltLabel>22°</small></div><input type=range id=tilt min=0 max=70 value=22></div>
@@ -168,4 +191,4 @@ body.avatar:not(.devices):not(.cameraPreview) #angles:not([hidden]){display:none
 <details><summary>Set up Apple Continuity Camera</summary><ol><li>Use macOS Ventura or newer and an iPhone XR or later with iOS 16 or newer. Sign in to the same Apple Account with two-factor authentication.</li><li>On iPhone, turn on Settings → General → AirPlay &amp; Continuity → Continuity Camera.</li><li>Enable Bluetooth and Wi-Fi on both devices. Lock the iPhone, mount it horizontally nearby and aim its rear cameras at you.</li><li>On your Mac, allow camera access and select Use iPhone. If missing, attach a USB cable, trust this Mac, lock the phone again and refresh.</li></ol><a href="https://support.apple.com/en-us/102546" target=_blank rel=noopener>Apple setup guide ↗</a></details><hr><p>Choose the hand on the indicated side of your screen when both are visible.</p><select id=side><option value=1>Screen right</option><option value=-1>Screen left</option></select><h2>ESP32 wearables</h2><p id=info>Connect USB in Devices or run bridge.py on your Mac for Wi-Fi. Acceleration includes gravity. Sensor readings are separate from pose scoring.</p><p>Video stays in this tab. Exports contain numbers only. Reset clears the current session.</p></dialog>
 <video id=raw autoplay muted playsinline></video>
 
-<script type=module src="./lab.js?v=21"></script></html>
+<script type=module src="./lab.js?v=22"></script></html>

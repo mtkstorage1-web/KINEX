@@ -1,3 +1,4 @@
+import {boxing} from './boxing.js'
 import {trainer} from './patterns.js'
 const learn=trainer()
 import {scanner} from './scan.js'
@@ -30,8 +31,16 @@ modes.push('Sports')
 tips.push('')
 icons.push('M6 3h12v5a6 6 0 1 1-12 0ZM6 5H2q0 7 5 7m11-7h4q0 7-5 7m-5 2v7m-5 0h10')
 const coach=sports(()=>live,()=>el('go').click(),()=>on('mirror'))
+const ring=boxing()
+modes.push('Boxing')
+tips.push('Shadowbox with room around you. Start with hands near your cheeks, then return to guard between moves. No contact needed.')
+icons.push('M5 15 3 9l2-5 5-2 8 2 3 6-3 5v6H6v-6ZM6 15h12M9 3v6')
 modes.forEach((n,i)=>{let b=document.createElement('button');b.innerHTML=icon(icons[i])+n;b.onclick=()=>{m=i;reset()};$('nav').append(b)})
 function reset(all=false){
+document.body.classList.toggle('boxing',m===9)
+ring.reset()
+rig?.setBoxing(m===9)
+if(m===9)loadAvatar()
 document.body.classList.toggle('training',m===8)
 if(m===8){if(framed.parentElement!==el('sportCam'))el('sportCam').append(framed);framed.style.visibility='visible'}else{if(framed.parentElement!==el('stage'))el('stage').insertBefore(framed,a);framed.style.visibility=el('feed').getAttribute('aria-pressed')==='true'?'visible':'hidden'}
 coach.activate(m===8)
@@ -45,7 +54,7 @@ game={cool:0,flight:null,launch:null,path:[],throws:0,power:0,acc:0};
 document.body.classList.toggle('inkMode',m===6);stroke=null;pressed=down=false;handPos=mouse=hover=null;dirty=true;c.clearRect(0,0,a.width,a.height);origin=performance.now();if(all){logs=[];session=origin}
 nextSample=origin;trail=[];hist=[];low=Infinity;high=-Infinity;count=steady=notice=progress=0;armed=grab=false;angle0=neutral=prev=tgt=velocity=start=undefined;box=[.32,.48];roll=.5;scale0=1;wait=origin+1500
 el('heading').textContent=modes[m]+' metrics';el('tip').textContent=tips[m];el('msg').textContent='';el('metrics').innerHTML='';el('summary').textContent='Waiting for tracking data';[...$('nav').children].forEach((b,i)=>b.className=modes.indexOf(b.textContent.trim())===m?'sel':'');if(!live&&!stream)idle()}
-$('nav').prepend($('nav').lastElementChild);$('nav').prepend($('nav').lastElementChild);$('nav').prepend($('nav').children[1])
+for(const index of [7,8,9])$('nav').prepend([...$('nav').children].find(button=>button.textContent===modes[index]))
 reset(true)
 el('reset').onclick=()=>reset(true)
 const on=id=>el(id).getAttribute('aria-pressed')==='true'
@@ -288,7 +297,7 @@ let scanning=false,handBusy=false,handTime=-100,handFrame
 async function scanFront(t,id){
 try{
  if(!focus.copy(v))return
- if(m!==8&&hand&&!handBusy&&t-handTime>=65){
+ if(m!==8&&m!==9&&hand&&!handBusy&&t-handTime>=65){
  handBusy=true;handTime=t
  Promise.resolve(hand.detectForVideo(framed,t)).then(result=>{
  if(id===trial)handFrame={result,time:t}
@@ -303,7 +312,7 @@ try{
  el('status').textContent='Return to camera view'
  return
  }
- const hr=m===8||!handFrame||t-handFrame.time>160?{landmarks:[]}:handFrame.result,keep=target.handIds(hr.landmarks)
+ const hr=m===8||m===9||!handFrame||t-handFrame.time>160?{landmarks:[]}:handFrame.result,keep=target.handIds(hr.landmarks)
  pose3=res.worldLandmarks?.[target.id]||[]
  digits=keep.map(i=>hr.worldLandmarks?.[i])
  body=smooth(body,res.landmarks[target.id])
@@ -315,13 +324,18 @@ function frame(t){
 if(m===7)el('sideSetup').hidden=el('angles').hidden
 requestAnimationFrame(frame);W=m===8?el('arena').clientWidth:a.clientWidth;H=m===8?el('arena').clientHeight:a.clientHeight;if(!W||!H){if(!live)return;W=1280;H=720}
 if(a.width!==W||a.height!==H){a.width=W;a.height=H}
-if(!live){if(stream&&v.readyState>=2)focus.copy(v);if(m===8)coach.tick(t,[],[],0);if(m===6)paint([],t);return}
+if(m===9){
+ const sample=live&&focus.ready&&pose3.length===33&&t-stamp<260?
+ {...fuse(pose3,body,hardware.sidePose(stamp),stamp,el('profileFacing').value),time:stamp}:null
+ ring.tick(t,rig,W,H,sample)
+ }
+ if(!live){if(stream&&v.readyState>=2)focus.copy(v);if(m===8)coach.tick(t,[],[],0);if(m===6)paint([],t);return}
 if(m!==7)c.clearRect(0,0,W,H)
 focus.stale(t);if(v.readyState<2||v.srcObject!==stream||stream?.getVideoTracks()[0]?.muted)return
 if(!scanning&&v.currentTime!==last&&t-stamp>=32){
  last=v.currentTime;scanning=true;scanFront(t,trial)
 }
-if(!focus.ready||!body.length)return
+if(m===9||!focus.ready||!body.length)return
 let z=Math.min(W/framed.width,H/framed.height);sx=framed.width*z;sy=framed.height*z;X=(W-sx)/2;Y=(H-sy)/2
 let pt=p=>[X+(on('mirror')?1-p.x:p.x)*sx,Y+p.y*sy]
 if(m===8){coach.tick(t,pose3,body,stamp);return}
@@ -404,9 +418,9 @@ if(el('signals').innerHTML!==html)el('signals').innerHTML=html
 function loadAvatar(){
  if(rig||rigLoad)return
  el('msg').textContent='Loading 3D character…'
- rigLoad=import('./avatar.js?v=20').then(mod=>{rig=mod.studio(el('robot'));avatarStamp=-1}).catch(e=>{
+ rigLoad=import('./avatar.js?v=22').then(mod=>{rig=mod.studio(el('robot'));rig.setBoxing(m===9);avatarStamp=-1}).catch(e=>{
  rigLoad=null
- if(m===7){m=0;reset();el('err').textContent='3D view unavailable. Enable WebGL and reopen Avatar. '+e.message}
+ if(m===7||m===9){m=0;reset();el('err').textContent='3D view unavailable. Enable WebGL and reopen Avatar. '+e.message}
  })
 }
 el('sideSetup').onclick=()=>{

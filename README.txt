@@ -70,3 +70,7 @@ Avatar movement recognition
 The starter model uses nearest-neighbor classification with dynamic time warping on 15 synthetic drill sequences. It compares relative bone directions, so position and body size have little effect. Match labels are estimates. Accuracy on people has not been measured.
 In Avatar, open Teach a movement. Enter a label and record a 2-second repetition after the countdown. Repeat 3–5 times with your whole body visible. Up to 60 labeled feature sequences are stored locally in this browser, without video. Undo last removes the most recent example. Clearing site data removes all examples.
 Spine and neck motion is estimated from the hip, shoulder and head landmarks. Drag to orbit or change elevation.
+
+Boxing • Muay Thai
+Choose Boxing for free play or a 45-second reaction round. Choose your lead hand, start the camera, and stand in view. Return to a relaxed guard between actions. Raise both hands for a high guard. The front camera works alone. An optional perpendicular side camera contributes depth. The fighter performs authored clips triggered by detected motion, with no live pose retargeting in this mode.
+Technique vocabulary references include https://muaythai.com/muay-thai-techniques/ and https://www.ambushmuaythai.com/foundations . The coordinates and timing in strikes.js are illustrative original keyframes. Detection uses normalized distances, motion history and thresholds. The tests use synthetic poses and do not measure accuracy on athletes. No athlete recordings or trained strike classifier are bundled.
