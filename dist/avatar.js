@@ -16,12 +16,20 @@ const o=mesh(parent,g,m);o.position.y=y;o.scale.set(w,h,d);return o}
 const armor=[[0,-.5],[.68,-.5],[.83,-.44],[1,.15],[.97,.37],[.8,.5],[0,.5]]
 const group=()=>{let o=new T.Group();root.add(o);return o}
 const chest=group(),head=group(),pelvis=group()
-shell(chest,carbon,-.26,.115,.36,.085,armor)
-for(let y of [-.32,-.26,-.2])oval(chest,trim,0,y,0,.117,.047,.09)
+const spine=['Lumbar','Mid spine','Upper spine'].map((name,i)=>{
+ const segment=group();segment.name=name
+ shell(segment,carbon,0,.105,.124,.082,armor)
+ oval(segment,trim,0,0,0,.114,.026,.088)
+ return segment
+})
+const neck=group()
+neck.name='Neck'
+oval(neck,carbon,0,0,0,.061,.088,.06)
+oval(neck,trim,0,.02,0,.064,.014,.063)
 shell(chest,ceramic,-.078,.20,.265,.115,[[0,-.5],[.56,-.5],[.77,-.32],[1,.14],[.97,.32],[.61,.5],[0,.5]])
 oval(chest,carbon,0,-.047,.109,.052,.029,.01)
 oval(chest,light,0,-.047,.118,.032,.005,.003)
-oval(chest,carbon,0,.059,0,.064,.115,.064)
+
 shell(pelvis,ceramic,.038,.151,.164,.105,armor)
 oval(pelvis,carbon,0,.11,0,.143,.035,.104)
 oval(pelvis,signal,0,.113,.101,.037,.016,.006)
@@ -40,6 +48,15 @@ function limb(radius){
  return (a,b)=>{joint.position.copy(a);connect(core,a,b,radius*.62);connect(armorPart,b,a,radius*1.15)}
 }
 const sides=[0,1].map(i=>{
+ const clavicle=mesh(root,cyl,trim)
+ const wrist=group()
+ oval(wrist,trim,0,0,0,.036,.032,.031)
+ oval(wrist,signal,0,.008,0,.037,.006,.032)
+ const ankle=group()
+ oval(ankle,carbon,0,0,0,.047,.042,.046)
+ oval(ankle,trim,0,.015,0,.048,.008,.047)
+ const suffix=i?'Right':'Left'
+ clavicle.name=suffix+' clavicle';wrist.name=suffix+' wrist';ankle.name=suffix+' ankle'
  const arm=limb(.056),fore=limb(.05),thigh=limb(.078),shin=limb(.061),shoe=group(),palm=group()
  oval(shoe,carbon,0,-.052,.052,.064,.036,.128)
  oval(shoe,ceramic,0,-.02,.046,.061,.054,.111)
@@ -53,52 +70,75 @@ const sides=[0,1].map(i=>{
  const dir=(a,c,f)=>b[a]?.visibility>.46&&b[c]?.visibility>.46?unit(sub(w[c],w[a])):unit(f)
  let sh=step(shoulder,side,.218),el=step(sh,dir(11+i,13+i,V(.19*d,-1,0)),.31)
  let fd=dir(13+i,15+i,V(.12*d,-1,.22)),wr=step(el,fd,.267)
+ connect(clavicle,step(shoulder,side,.105),sh,.042)
+ wrist.position.copy(wr)
  arm(sh,el);fore(el,wr)
  for(let [j,pos] of [[11,sh],[13,el],[15,wr]]){let id="joint"+(j+i),node=root.getObjectByName(id);if(!node){node=group();node.name=id}node.position.copy(pos)}
  let hip=step(base,V(d,0,0).applyQuaternion(hips),.105),knee=step(hip,dir(23+i,25+i,V(d*.08,-1,.05)),.433),ank=step(knee,dir(25+i,27+i,V(0,-1,0)),.42)
  thigh(hip,knee);shin(knee,ank)
  for(let [j,pos] of [[25,knee],[27,ank]]){let id="joint"+(j+i),node=root.getObjectByName(id);if(!node){node=group();node.name=id}node.position.copy(pos)}
  let foot=dir(29+i,31+i,V(0,0,1).applyQuaternion(hips))
- shoe.position.copy(ank);shoe.rotation.y=Math.atan2(foot.x,foot.z)
+ ankle.position.copy(ank)
+ shoe.position.copy(ank)
+ const lateral=unit(up.clone().cross(foot))
+ const shoeUp=unit(foot.clone().cross(lateral))
+ shoe.quaternion.slerp(frame(lateral,shoeUp),prevRotation ? .32:1)
+ ankle.quaternion.copy(shoe.quaternion)
  palm.position.copy(wr)
  let tips=[wr]
  if(hand){
  const factor=.094/Math.max(.04,hand[9].distanceTo(hand[0]))
  for(let j=1;j<=20;j++)tips.push(step(wr,sub(hand[j],hand[0]),factor))
- palm.quaternion.copy(frame(sub(tips[5],tips[17]).multiplyScalar(d),unit(sub(tips[9],wr))))
+ palm.quaternion.slerp(frame(sub(tips[5],tips[17]).multiplyScalar(d),unit(sub(tips[9],wr))),prevRotation ? .38:1)
  }else{
- palm.quaternion.setFromUnitVectors(up,fd)
+ palm.quaternion.slerp(new T.Quaternion().setFromUnitVectors(up,fd),prevRotation ? .26:1)
  for(let j=0;j<5;j++)for(let n=0;n<4;n++){
  let local=V((j-2.3)*.021*d*(j===0?1.48:1),(j===0?.045:.088)+n*[.020,.026,.029,.026,.019][j],.007*n)
  tips.push(wr.clone().add(local.applyQuaternion(palm.quaternion)))}
  }
+ wrist.quaternion.copy(palm.quaternion)
  bits.forEach((o,j)=>{connect(o,tips[j%4===0?0:j],tips[j+1],.009);joints[j].position.copy(tips[j+1])})
  return ank.y-.088
  }
 })
-let prev=[],floor=null
+let prev=[],floor=null,prevRotation=false,lastMirror
 function update(world,b,hands,handWorld,mirror){
+ if(lastMirror!==mirror){prev=[];prevRotation=false;lastMirror=mirror}
  const d=mirror?1:-1,transform=p=>V(-d*p.x,-p.y,-p.z)
  const w=world.map((p,i)=>{let x=transform(p);return prev[i]?mix(prev[i],x,.55):x});prev=w
  let u=unit(sub(mix(w[11],w[12]),mix(w[23],w[24]))),side=sub(w[12],w[11]).multiplyScalar(d)
  let q=frame(side,u.clone()),hips=frame(sub(w[24],w[23]).multiplyScalar(d),up.clone())
- const base=V(),shoulder=step(base,u,.52)
- chest.position.copy(shoulder);chest.quaternion.copy(q)
- pelvis.quaternion.copy(hips)
- head.position.copy(step(shoulder,u,.204))
+ const smoothing=prevRotation ? .36:1
+ if(side.lengthSq()>.0025)chest.quaternion.slerp(q,smoothing)
+ if(sub(w[24],w[23]).lengthSq()>.0025)pelvis.quaternion.slerp(hips,smoothing)
+ q=chest.quaternion;hips=pelvis.quaternion
+ const base=V(),shoulder=step(base,up.clone().applyQuaternion(q),.52)
+ chest.position.copy(shoulder)
+ // Spine twist is inferred between measured hip and shoulder orientations.
+ spine.forEach((joint,i)=>{
+ joint.position.copy(mix(base,shoulder,.285+i*.184))
+ joint.quaternion.copy(hips).slerp(q,(i+1)/4)
+ })
  const across=sub(w[8],w[7]).multiplyScalar(d),face=sub(w[0],mix(w[7],w[8]))
- head.quaternion.copy(frame(across,unit(face.cross(across)))).slerp(q,.12)
+ const normal=face.cross(across)
+ const headGoal=b[0].visibility>.4&&normal.lengthSq()>.00001&&Math.min(b[7].visibility,b[8].visibility)>.22?
+ frame(across,unit(normal)).slerp(q,.12):q
+ head.quaternion.slerp(headGoal,smoothing)
+ neck.quaternion.copy(q).slerp(head.quaternion,.5)
+ const neckAxis=up.clone().applyQuaternion(neck.quaternion)
+ neck.position.copy(step(shoulder,neckAxis,.082))
+ head.position.copy(step(shoulder,neckAxis,.204))
  let pairs=[]
  for(let i of [0,1])hands.forEach((h,j)=>{let p=b[15+i];if(p.visibility>.36)pairs.push([Math.hypot(p.x-h[0].x,p.y-h[0].y),i,j])})
  let used=new Set(),matched=[]
  for(let [dist,i,j] of pairs.sort((a,b)=>a[0]-b[0]))if(dist<.22&&!used.has(j)&&!matched[i]&&handWorld[j]){matched[i]=handWorld[j].map(transform);used.add(j)}
  let ground=Math.min(...sides.map((fn,i)=>fn(w,b,q,base,shoulder,hips,matched[i],d)))
  floor=floor===null?ground:floor*.55+ground*.45
- root.position.y=-floor;root.visible=true
+ prevRotation=true;root.position.y=-floor;root.visible=true
  return used.size
 }
 root.visible=false
-return {root,head,chest,update,clear(){root.visible=false;prev=[];floor=null}}
+return {root,head,chest,update,clear(){root.visible=false;prev=[];floor=null;prevRotation=false}}
 }
 export function eyeView(rig,camera,tilt,reset){
  const facing=V(0,0,1).applyQuaternion(rig.head.quaternion)
@@ -131,7 +171,7 @@ for(let j=-2;j<=2;j++){
  }
 }
 let width,height,wasEye=false
-return {...rig,render(W,H,angle,upper,pov=false,tilt=.36){
+return {...rig,render(W,H,angle,upper,pov=false,tilt=.36,elevation=0){
  const eye=pov&&rig.root.visible
  range.visible=eye;rig.head.visible=!eye
  if(eye!==wasEye){camera.fov=eye?88:32;camera.updateProjectionMatrix()}
@@ -139,7 +179,8 @@ return {...rig,render(W,H,angle,upper,pov=false,tilt=.36){
  if(eye){eyeView(rig,camera,tilt,!wasEye);wasEye=true;renderer.render(scene,camera);return}
  wasEye=false
  let y=upper?rig.root.position.y+.43:.96,r=Math.max(upper?2.12:3.87,(upper?2.65:3.28)/camera.aspect)
- camera.position.set(Math.sin(angle)*r,y+.17,Math.cos(angle)*r);camera.lookAt(0,y,0);renderer.render(scene,camera)
+ const radius=r*Math.cos(elevation)
+ camera.position.set(Math.sin(angle)*radius,y+.17+r*Math.sin(elevation),Math.cos(angle)*radius);camera.lookAt(0,y,0);renderer.render(scene,camera)
 }}}
 
 export function trainingView(canvas){

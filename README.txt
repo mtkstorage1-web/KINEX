@@ -65,3 +65,8 @@ Start your main camera, confirm the person and select Avatar → First-person PO
 
 Device dashboard
 Choose Devices in the header for main and side camera controls, USB, local Wi-Fi, and the five tracker channels. Select a tile to inspect X, Y and Z. Mini graphs show acceleration. The larger graphs show acceleration including gravity and angular velocity in board coordinates. Each plot scales independently. Choose a 5, 10 or 30 second window. Freeze holds the graph snapshot while the diagnostics table and 30-second in-memory buffer continue updating. Resume returns to the latest readings. Plots use dashboard updates at about 10 Hz, so rapid peaks can be missed. Sensor waveforms are not saved on reload. Motion Lab sessions can continue while inspecting Devices.
+
+Avatar movement recognition
+The starter model uses nearest-neighbor classification with dynamic time warping on 15 synthetic drill sequences. It compares relative bone directions, so position and body size have little effect. Match labels are estimates. Accuracy on people has not been measured.
+In Avatar, open Teach a movement. Enter a label and record a 2-second repetition after the countdown. Repeat 3–5 times with your whole body visible. Up to 60 labeled feature sequences are stored locally in this browser, without video. Undo last removes the most recent example. Clearing site data removes all examples.
+Spine and neck motion is estimated from the hip, shoulder and head landmarks. Drag to orbit or change elevation.

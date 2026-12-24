@@ -1,3 +1,5 @@
+import {trainer} from './patterns.js'
+const learn=trainer()
 import {scanner} from './scan.js'
 import {bounded} from './startup.js?v=17'
 import {fuse} from './fusion.js?v=19'
@@ -20,7 +22,7 @@ icons.push('M4 16 16 4l4 4L8 20H4ZM13 7l4 4')
 tips.push('Start the camera and pinch thumb and index finger to make a mark. Release to move. You can also drag with a mouse or touch.')
 let tool='pointer',color=mint,brush=6,rubber=48,ops=[],future=[],stroke=null,pressed=false,mouse=null,hover=null,handPos=null,down=false,until=0,dirty=true
 const ink=document.createElement('canvas'),ctx=ink.getContext('2d')
-let rig,rigLoad,pose3=[],digits=[],pov=false,upperBody=false,avatarStamp=-1,az=0,dragCam
+let rig,rigLoad,pose3=[],digits=[],pov=false,upperBody=false,avatarStamp=-1,az=0,pitch=0,dragCam
 modes.push('Avatar')
 tips.push('Your camera drives the 3D character. Raise an arm, bend your knees or open your hand to see it move.')
 icons.push('M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10M7 5l9 5')
@@ -368,8 +370,8 @@ if(last&&D(p,[last[0]*W,last[1]*H])<1)return
 stroke.points.push(q);render(stroke)
 }
 function locationOf(e){let b=a.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]}
-a.onpointerdown=e=>{if(m===7&&!pov){dragCam=[e.clientX,az];a.setPointerCapture(e.pointerId);return}if(m!==6||!e.isPrimary||e.button!==0)return;lift();mouse=e.pointerId;hover=locationOf(e);a.setPointerCapture(mouse);mark(hover)}
-a.onpointermove=e=>{if(m===7&&dragCam){rotateCam(dragCam[1]+(e.clientX-dragCam[0])*300/W);return}if(m!==6||!e.isPrimary)return;hover=locationOf(e);if(e.pointerId===mouse)mark(hover)}
+a.onpointerdown=e=>{if(m===7&&!pov){dragCam=[e.clientX,az,e.clientY,pitch];a.setPointerCapture(e.pointerId);return}if(m!==6||!e.isPrimary||e.button!==0)return;lift();mouse=e.pointerId;hover=locationOf(e);a.setPointerCapture(mouse);mark(hover)}
+a.onpointermove=e=>{if(m===7&&dragCam){rotateCam(dragCam[1]+(e.clientX-dragCam[0])*300/W,dragCam[3]+(e.clientY-dragCam[2])*120/H);return}if(m!==6||!e.isPrimary)return;hover=locationOf(e);if(e.pointerId===mouse)mark(hover)}
 a.onpointerup=a.onpointercancel=a.onlostpointercapture=e=>{dragCam=null;if(mouse===e.pointerId){mouse=null;lift();until=performance.now()+300}}
 a.onpointerleave=()=>hover=null
 window.addEventListener('keydown',e=>{if(!el("hardware").hidden||m!==6||dialog.open||el("subjects").open)return
@@ -403,7 +405,7 @@ if(el('signals').innerHTML!==html)el('signals').innerHTML=html
 function loadAvatar(){
  if(rig||rigLoad)return
  el('msg').textContent='Loading 3D character…'
- rigLoad=import('./avatar.js?v=19').then(mod=>{rig=mod.studio(el('robot'));avatarStamp=-1}).catch(e=>{
+ rigLoad=import('./avatar.js?v=20').then(mod=>{rig=mod.studio(el('robot'));avatarStamp=-1}).catch(e=>{
  rigLoad=null
  if(m===7){m=0;reset();el('err').textContent='3D view unavailable. Enable WebGL and reopen Avatar. '+e.message}
  })
@@ -437,6 +439,7 @@ function showAvatar(t){
  }
  const n=rig.update(goal.world,goal.body,hands,digits,pov?false:on('mirror'))
  if(changed){
+ learn(stamp,goal.world,goal.body)
  const fused=goal
  report(true,[25,26,27,28].every(i=>body[i].visibility>.46),n)
  el('msg').textContent=fused.used?'Front + side · '+fused.used+' depth landmarks':
@@ -444,16 +447,21 @@ function showAvatar(t){
  'Front only · '+el('sideStatus').textContent
  }
  }
- rig.render(W,H,az*Math.PI/180,upperBody,pov,+el("tilt").value*Math.PI/180)
+ rig.render(W,H,az*Math.PI/180,upperBody,pov,+el("tilt").value*Math.PI/180,pitch*Math.PI/180)
 }
-function rotateCam(y){az=Math.round(Math.min(180,Math.max(-180,y)));el('yaw').value=az;el('yawLabel').textContent=az+'°'}
+el('pitch').oninput=e=>rotateCam(az,+e.target.value)
+function rotateCam(y,h=pitch){
+ pitch=Math.round(Math.min(65,Math.max(-40,h)))
+ el('pitch').value=pitch;el('pitchLabel').textContent=pitch+'°'
+ az=Math.round(y%360);if(az>180)az-=360;if(az< -180)az+=360
+ el('yaw').value=az;el('yawLabel').textContent=az+'°'}
 el('yaw').oninput=e=>rotateCam(+e.target.value)
-for(let [id,ang] of [['front',0],['profile',90],['back',180]])el(id).onclick=()=>rotateCam(ang)
+for(let [id,ang] of [['front',0],['profile',90],['back',180]])el(id).onclick=()=>rotateCam(ang,0)
 const cameras=['whole','upper','eyes']
 for(const id of cameras)el(id).onclick=()=>{
  pov=id==='eyes';upperBody=id==='upper'
  for(const key of cameras)el(key).setAttribute('aria-pressed',key===id)
- for(const key of ['yaw','front','profile','back'])el(key).disabled=pov
+ for(const key of ['yaw','pitch','front','profile','back'])el(key).disabled=pov
  el('eyeOptions').hidden=!pov
  rig?.clear();avatarStamp=-1
 }
