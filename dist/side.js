@@ -27,6 +27,8 @@ export function joint(b,ratio,indices){
  }
  return value
 }
+const handEdges=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]]
+const handTips=new Set([4,8,12,16,20])
 async function detector(){
  const level=document.getElementById('quality')?.value||'full'
  const [{FilesetResolver,PoseLandmarker},modelAssetBuffer]=await Promise.all([
@@ -39,37 +41,62 @@ async function detector(){
  const files=await FilesetResolver.forVisionTasks('./wasm')
  return PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer},runningMode:'VIDEO',numPoses:1})
 }
+async function handDetector(){
+ const [{FilesetResolver,HandLandmarker},modelAssetBuffer]=await Promise.all([
+  import('./vision_bundle.mjs'),
+  fetch('./hand_landmarker.task',{cache:'force-cache',signal:AbortSignal.timeout(120000)}).then(async r=>{
+   if(!r.ok)throw Error('hand_landmarker download failed ('+r.status+')')
+   return new Uint8Array(await r.arrayBuffer())
+  })
+ ])
+ const files=await FilesetResolver.forVisionTasks('./wasm')
+ return HandLandmarker.createFromOptions(files,{baseOptions:{modelAssetBuffer},runningMode:'VIDEO',numHands:2})
+}
 export function sideTracking(video,load=detector){
  const $=id=>document.getElementById(id),canvas=$('sideBones'),ctx=canvas.getContext('2d'),target=autoTarget(),status=$('sideStatus'),metrics=$('sideJoints')
  const input=document.createElement('canvas'),paint=input.getContext('2d')
- let previous=null,sample=null,sign=0,generation=0,model,raf,choice,stamp=0,last=-1
+ let previous=null,sample=null,sign=0,generation=0,model,handModel,hands=[],raf,choice,stamp=0,last=-1
  function clear(){
  ctx.clearRect(0,0,canvas.width,canvas.height);metrics.textContent=''
  }
  function reset(message){
- previous=null;sample=null;sign=0;clear();choice=null;target.clear();status.textContent=message
+ previous=null;sample=null;sign=0;hands=[];clear();choice=null;target.clear();status.textContent=message
  }
  function stop(){
- generation++;busy=false;cancelAnimationFrame(raf);model?.close();model=null;stamp=0;last=-1;reset('Side camera off')
+ generation++;busy=false;cancelAnimationFrame(raf);model?.close();model=null;handModel?.close();handModel=null;stamp=0;last=-1;reset('Side camera off')
  }
  function draw(){
  clear()
- const w=canvas.width,h=canvas.height,s=Math.max(18,w/32)
+ const w=canvas.width,h=canvas.height,s=Math.max(12,w/48)
  if(choice){
  const b=choice.b
  if(canvas.getClientRects&&!canvas.getClientRects().length){
  status.textContent='Side tracking active'
  return
  }
- ctx.lineWidth=s*.18;ctx.lineCap='round';ctx.strokeStyle='#63ffdb';ctx.shadowBlur=0;ctx.shadowColor='#001b22'
+ ctx.lineWidth=Math.max(1.5,s*.14);ctx.lineCap='round';ctx.strokeStyle='#63ffdb';ctx.shadowBlur=0
  for(const [i,j] of edges){
  const a=b[i],z=b[j];if(!visible(a)||!visible(z))continue
  ctx.beginPath();ctx.moveTo(a.x*w,a.y*h);ctx.lineTo(z.x*w,z.y*h);ctx.stroke()
  }
- ctx.fillStyle='#fff'
- for(const i of new Set(edges.flat())){let p=b[i];if(visible(p)){ctx.beginPath();ctx.arc(p.x*w,p.y*h,s*.15,0,Math.PI*2);ctx.fill()}}
- ctx.shadowBlur=0
- metrics.textContent='2D · Elbow '+joint(b,w/h,[11,13,15])+'   Knee '+joint(b,w/h,[23,25,27])
+ for(const i of new Set(edges.flat())){
+  const p=b[i];if(!visible(p))continue
+  ctx.fillStyle='#ffffff'
+  ctx.beginPath();ctx.arc(p.x*w,p.y*h,Math.max(2,s*.14),0,Math.PI*2);ctx.fill()
+ }
+ for(const hnd of hands){
+  ctx.lineWidth=Math.max(1.2,s*.11);ctx.strokeStyle='#63ffdb'
+  for(const [i,j] of handEdges){
+   const a=hnd[i],z=hnd[j];if(!a||!z)continue
+   ctx.beginPath();ctx.moveTo(a.x*w,a.y*h);ctx.lineTo(z.x*w,z.y*h);ctx.stroke()
+  }
+  for(let i=0;i<hnd.length;i++){
+   const p=hnd[i];if(!p)continue
+   ctx.fillStyle=handTips.has(i)?'#ff744d':'#a8fff0'
+   ctx.beginPath();ctx.arc(p.x*w,p.y*h,Math.max(1.8,handTips.has(i)?s*.18:s*.1),0,Math.PI*2);ctx.fill()
+  }
+ }
+ metrics.textContent='2D · Elbow '+joint(b,w/h,[11,13,15])+'   Knee '+joint(b,w/h,[23,25,27])+(hands.length?'   Hands '+hands.length:'')
  status.textContent='Side tracking active'
  return
  }
@@ -90,6 +117,15 @@ export function sideTracking(video,load=detector){
  let result=model.detectForVideo(input,t)
  if(result.then)result=await result
  if(n!==generation)return
+ let handRes=null
+ if(handModel){
+  try{
+   handRes=handModel.detectForVideo(input,t)
+   if(handRes?.then)handRes=await handRes
+  }catch{}
+ }
+ if(n!==generation)return
+ hands=handRes?.landmarks||[]
  previous=sample;sample=null
  choice=target.update(candidates(result.landmarks,w/h),t)
  if(!choice){clear();status.textContent='Looking for side person…';return}
@@ -97,16 +133,22 @@ export function sideTracking(video,load=detector){
  const ear=points[7].visibility>points[8].visibility?points[7]:points[8]
  if(!sign&&visible(ear)&&visible(points[0])&&Math.abs(ear.x-points[0].x)*w/h>.012)
  sign=Math.sign(ear.x-points[0].x)
- sample={points,world,time:t,sign}
+ sample={points,world,hands,time:t,sign}
  draw()
  }catch(e){if(n!==generation)return;stop();status.textContent='Side tracking stopped. Restart the side camera. '+e.message}finally{if(n===generation)busy=false}
  }
  async function start(){
- stop();const n=generation;status.textContent='Loading side pose tracking…'
+ stop();const n=generation;status.textContent='Loading side pose & hand tracking…'
  try{
  const engine=await bounded(load===detector?()=>scanner(false,load):load,'Side tracking')
  if(n!==generation){engine.close();return}
  model=engine;raf=requestAnimationFrame(frame)
+ if(load===detector){
+  bounded(()=>scanner(true,handDetector),'Side hand tracking').then(h=>{
+   if(n!==generation){h.close();return}
+   handModel=h
+  }).catch(()=>{})
+ }
  }catch(e){if(n===generation)status.textContent='Side tracking unavailable. Restart the side camera. '+e.message}
  }
  return {start,stop,reset,snapshot:time=>{
