@@ -1,4 +1,4 @@
-import {boxing} from './boxing.js?v=24'
+import {boxing} from './boxing.js?v=25'
 import {trainer} from './patterns.js'
 const learn=trainer()
 import {scanner} from './scan.js?v=23'
@@ -445,7 +445,7 @@ if(el('signals').innerHTML!==html)el('signals').innerHTML=html
 function loadAvatar(){
  if(rig||rigLoad)return
  el('msg').textContent='Loading 3D character…'
- rigLoad=import('./avatar.js?v=23').then(mod=>{rig=mod.studio(el('robot'));rig.setBoxing(m===9);avatarStamp=-1}).catch(e=>{
+ rigLoad=import('./avatar.js?v=25').then(mod=>{rig=mod.studio(el('robot'));rig.setBoxing(m===9);avatarStamp=-1}).catch(e=>{
  rigLoad=null
  if(m===7||m===9){m=0;reset();el('err').textContent='3D view unavailable. Enable WebGL and reopen Avatar. '+e.message}
  })

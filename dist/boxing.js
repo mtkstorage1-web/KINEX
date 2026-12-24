@@ -1,5 +1,5 @@
 import {moves,clip,detector} from './strikes.js?v=23'
-import {posture} from './posture.js'
+import {posture,crouch} from './posture.js'
 const ids=Object.keys(moves)
 const DAMAGE={jab:10,cross:15,hook:18,uppercut:20,elbow:16,knee:19,teep:14,round:22}
 const CHECK_KEY='kinex-boxing-cam-check-v1'
@@ -29,7 +29,7 @@ export function boxing(){
  const stanceTracker=posture()
  let depth=0,bend=0,lastDraw=0
  el('standTall').onclick=()=>{stanceTracker.reset();depth=0}
- const sensor=detector(),menu=el('moveMenu')
+ const sensor=detector(),idle=clip('guard'),enemyPunch=clip('cross',1),menu=el('moveMenu')
  let current,next,stamp=-1,score=0,combo=0,cue='',end=0,lastCue=0,feedback='',notice=0,seen=0
  let enemyHp=100,playerHp=100,enemyState='idle',enemyStateAt=0,lastGuard=0,lastWindup=0,dmgText='',dmgAt=0,callout='',calloutAt=0
  const lead=()=>Number(el('stance').value)
@@ -245,7 +245,25 @@ export function boxing(){
    enemyEl.style.transform=enemyState==='hit'?'translateX(-50%) translateY(-8px) scale(.9)':enemyState==='windup'?'translateX(-50%) scale(1.12)':enemyState==='ko'?'translateX(-50%) translateY(70px) rotate(18deg) scale(.85)':'translateX(-50%) scale(1)'
    enemyEl.style.filter=enemyState==='hit'?'drop-shadow(0 0 22px #ff744d) brightness(1.35)':enemyState==='windup'?'drop-shadow(0 0 20px #ff2e2e)':'drop-shadow(0 8px 18px rgba(0,0,0,.45))'
   }
-  // Never render the 3D robot avatar in boxing (cam-only FPP mode)
+  // Render 3D First-Person POV (same eyeView as Avatar > First-person POV view) + 3D fighting enemy
+  if(!rig)return
+  const pose=current?current.sample((t-current.at)/current.duration):idle(0)
+  const breathe=.007*Math.sin(t*.004)
+  for(const i of [0,7,8,11,12,13,14,15,16])pose[i].y+=breathe
+  crouch(pose,bend)
+  rig.update(pose,pose,[],[],false,bend)
+  rig.root.position.z=-.14*bend
+  if(rig.enemy){
+   const ePose=enemyState==='windup'?enemyPunch(Math.min(1,(t-enemyStateAt)/950)):idle(0)
+   const sway=.02*Math.sin(t*.003)
+   for(const i of [0,7,8,11,12,13,14,15,16])ePose[i].y+=breathe
+   rig.enemy.update(ePose,ePose,[],[],false,0)
+   rig.enemy.root.visible=true
+   rig.enemy.root.position.x=sway
+   rig.enemy.root.position.z=enemyState==='hit'?1.72:enemyState==='windup'?1.18:1.45
+   rig.enemy.root.rotation.x=enemyState==='ko'?-Math.PI/2.1:enemyState==='hit'?-.18:0
+  }
+  rig.render(width,height,.87,false,true,.36,.035)
  }
  return {reset,tick}
 }

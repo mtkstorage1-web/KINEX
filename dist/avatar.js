@@ -191,10 +191,16 @@ for(let i=0;i<4;i++){
  const rope=new T.Mesh(new T.CylinderGeometry(.018,.018,3.3,12),new T.MeshStandardMaterial({color:i===3?0xef6742:0x6b9499}))
  rope.rotation.z=Math.PI/2;rope.position.set(0,.39+i*.33,-1.4);ring.add(rope)
 }
+const enemy=makeRig()
+enemy.setBoxing(true)
+enemy.root.visible=false
+enemy.root.position.set(0,0,1.45)
+enemy.root.rotation.y=Math.PI
+scene.add(enemy.root)
 let width,height,wasEye=false
-return {...rig,setBoxing(active){ring.visible=active;rig.setBoxing(active)},render(W,H,angle,upper,pov=false,tilt=.36,elevation=0){
+return {...rig,enemy,setBoxing(active){ring.visible=active;enemy.root.visible=active;rig.setBoxing(active)},render(W,H,angle,upper,pov=false,tilt=.36,elevation=0){
  const eye=pov&&rig.root.visible
- range.visible=eye;rig.head.visible=!eye
+ range.visible=eye&&!ring.visible;rig.head.visible=!eye
  if(eye!==wasEye){camera.fov=eye?88:32;camera.updateProjectionMatrix()}
  if(width!==W||height!==H){width=W;height=H;renderer.setSize(W,H,false);camera.aspect=W/H;camera.updateProjectionMatrix()}
  if(eye){eyeView(rig,camera,tilt,!wasEye);wasEye=true;renderer.render(scene,camera);return}
