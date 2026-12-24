@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>KINEX · Wi-Fi Camera Sender</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 18px; background: #0f1318; color: #f1f5f9;
+    font: 500 15px/1.45 system-ui, -apple-system, sans-serif;
+    display: flex; flex-direction: column; gap: 12px; min-height: 100dvh;
+  }
+  h1 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+  h1 span { color: #ff744d; }
+  .card {
+    background: #171d26; border: 1px solid #283241; border-radius: 14px;
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #9fb0c4; }
+  input, select, button {
+    font: inherit; border-radius: 10px; padding: 10px 12px;
+    border: 1px solid #334155; background: #0f141c; color: #fff;
+  }
+  button.primary {
+    background: #ff744d; border-color: #ff744d; color: #12161c; font-weight: 800;
+  }
+  button.danger { background: #3b1d1d; border-color: #ef4444; color: #fecaca; font-weight: 700; }
+  video {
+    width: 100%; border-radius: 12px; background: #05070a;
+    max-height: 55dvh; object-fit: cover;
+  }
+  #status {
+    padding: 8px 12px; border-radius: 10px; background: #10161e;
+    font-size: 13px; color: #63ffdb;
+  }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+</style>
+</head>
+<body>
+  <h1><span>KINEX</span> · Wi-Fi Camera</h1>
+  <div class="card">
+    <label>Room code (from Mac Motion Lab)
+      <input id="room" inputmode="numeric" placeholder="e.g. 4829" maxlength="8">
+    </label>
+    <div class="row">
+      <label>Angle label
+        <select id="angle">
+          <option value="Right">Right (90°)</option>
+          <option value="Left">Left (90°)</option>
+          <option value="Rear">Rear (180°)</option>
+          <option value="Front-2">Front-2 (45°)</option>
+        </select>
+      </label>
+      <label>Lens
+        <select id="facing">
+          <option value="environment">Back camera</option>
+          <option value="user">Front camera</option>
+        </select>
+      </label>
+    </div>
+    <button id="go" class="primary">Start Streaming to Mac</button>
+    <button id="stop" class="danger" hidden>Stop Streaming</button>
+    <div id="status">Ready. Enter room code and tap Start.</div>
+  </div>
+  <video id="preview" autoplay playsinline muted></video>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script>
+    const $ = id => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    if (params.get('room')) $('room').value = params.get('room').replace(/\D/g, '').slice(0, 8);
+    if (params.get('angle')) $('angle').value = params.get('angle');
+
+    let peer = null, stream = null, call = null;
+    const setStatus = s => $('status').textContent = s;
+
+    function stop() {
+      call?.close(); call = null;
+      peer?.destroy(); peer = null;
+      stream?.getTracks().forEach(t => t.stop()); stream = null;
+      $('preview').srcObject = null;
+      $('go').hidden = false;
+      $('stop').hidden = true;
+      setStatus('Stopped.');
+    }
+
+    $('stop').onclick = stop;
+    $('go').onclick = async () => {
+      const code = $('room').value.trim();
+      if (!code) { setStatus('Enter the 4-digit room code from your Mac.'); return; }
+      const angle = $('angle').value;
+      const facing = $('facing').value;
+      $('go').disabled = true;
+      setStatus('Opening camera…');
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        $('preview').srcObject = stream;
+        setStatus('Connecting to Mac room ' + code + '…');
+        const myId = 'kinex-cam-' + code + '-' + angle.toLowerCase() + '-' + Math.floor(100 + Math.random() * 900);
+        peer = new Peer(myId);
+        peer.on('open', () => {
+          call = peer.call('kinex-host-' + code, stream, { metadata: { angle } });
+          if (!call) { setStatus('Could not reach Mac. Check room code.'); return; }
+          $('go').hidden = true;
+          $('stop').hidden = false;
+          setStatus('Live · Streaming "' + angle + '" to Mac (room ' + code + ')');
+          call.on('close', () => { setStatus('Disconnected by Mac.'); stop(); });
+          call.on('error', e => setStatus('Stream error: ' + e.message));
+        });
+        peer.on('error', e => {
+          setStatus('Connection error: ' + (e.type || e.message));
+          $('go').disabled = false;
+        });
+      } catch (e) {
+        setStatus('Camera error: ' + (e.message || e.name));
+        $('go').disabled = false;
+      } finally {
+        $('go').disabled = false;
+      }
+    };
+    window.addEventListener('beforeunload', stop);
+  </script>
+</body>
+</html>
