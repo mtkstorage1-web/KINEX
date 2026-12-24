@@ -1,4 +1,4 @@
-import {bounded} from './startup.js'
+import {bounded} from './startup.js?v=17'
 import {fuse} from './fusion.js'
 import {dashboard} from './devices.js'
 import {rigControls} from './rig.js?v=16'
@@ -58,10 +58,24 @@ el('settings').onclick=()=>dialog.showModal();el('closeBtn').onclick=()=>dialog.
 el('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await el('stage').requestFullscreen()}catch{el('err').textContent='Fullscreen is unavailable in this browser.'}}
 let handLoad,handError=false
 async function detector(hands){
- const {FilesetResolver,HandLandmarker,PoseLandmarker}=await import('./vision_bundle.mjs')
+ const model=hands?'hand_landmarker':'pose_landmarker_lite'
+ const [{files,HandLandmarker,PoseLandmarker},modelAssetBuffer]=await Promise.all([
+ import('./vision_bundle.mjs').then(async({FilesetResolver,HandLandmarker,PoseLandmarker})=>{
  const files=await FilesetResolver.forVisionTasks('./wasm')
- const modelAssetPath=hands?'./hand_landmarker.task':'./pose_landmarker_lite.task'
- const config={baseOptions:{modelAssetPath},runningMode:'VIDEO'}
+ if(!hands&&!document.getElementById('wasmPreload')){
+ const link=document.createElement('link')
+ Object.assign(link,{id:'wasmPreload',rel:'preload',as:'fetch',crossOrigin:'anonymous',href:files.wasmBinaryPath})
+ document.head.append(link)
+ }
+ return {files,HandLandmarker,PoseLandmarker}
+ }),
+ fetch('./'+model+'.task',{cache:'force-cache',signal:AbortSignal.timeout(120000)}).then(async response=>{
+ if(!response.ok)throw Error(model+' download failed ('+response.status+')')
+ return new Uint8Array(await response.arrayBuffer())
+ })
+ ])
+ const config={baseOptions:{modelAssetBuffer},runningMode:'VIDEO'}
+ if(!hands&&stream)el('status').textContent='Starting tracking engine…'
  return hands?HandLandmarker.createFromOptions(files,{...config,numHands:4}):
  PoseLandmarker.createFromOptions(files,{...config,numPoses:4})
 }
@@ -112,7 +126,7 @@ async function connect(dev){
  stream=s;started=true;el('frontFeed').srcObject=s;hardware.refresh();tr.onended=()=>ended(s);picker.watch(s)
  release(old)
  body=[];hands=[];digits=[];pose3=[];stamp=0;last=-1;fps=0;neutral=undefined;trail=[];handPos=null;grab=false;rig?.clear()
- el('gate').hidden=true;el('stage').classList.add('live');el('label').textContent='Stop camera';el('mode').textContent='LIVE';el('stats').textContent='LOADING BODY';el('status').textContent='Starting body tracking…'
+ el('gate').hidden=true;el('stage').classList.add('live');el('label').textContent='Stop camera';el('mode').textContent='LIVE';el('stats').textContent='LOADING BODY';el('status').textContent='Downloading body model…'
  el('feed').setAttribute('aria-pressed','true');framed.style.visibility='visible'
  if(old&&live){selectPerson();return}
  loading??=bounded(()=>detector(false),'Body tracking').catch(e=>{loading=null;throw e});pose=await loading;if(id!==trial)return
