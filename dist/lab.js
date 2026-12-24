@@ -1,4 +1,4 @@
-import {boxing} from './boxing.js?v=23'
+import {boxing} from './boxing.js?v=24'
 import {trainer} from './patterns.js'
 const learn=trainer()
 import {scanner} from './scan.js?v=23'
