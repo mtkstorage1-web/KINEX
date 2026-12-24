@@ -104,7 +104,13 @@ body.avatar:not(.devices):not(.cameraPreview) #angles:not([hidden]){display:none
 #avpanel #patternName{box-sizing:border-box;margin:8px 0;padding:10px;border:1px solid #b9cecb;border-radius:8px}
 #undoExample{overflow-wrap:anywhere;min-width:0}
 #ringHUD,#fightPanel,.boxing #gate,.boxing #framed,.boxing #metricsPanel,.boxing .tags,.boxing #msg,.boxing #stage .tools button:not(#full),body.boxing:not(.devices) #angles:not([hidden]){display:none}
-.boxing #robot,.boxing #fightPanel,.boxing #ringHUD{display:block}
+.boxing #fightPanel,.boxing #ringHUD,.boxing #fppOverlay{display:block}
+.boxing #robot{display:none!important}
+#fppOverlay{display:none;position:absolute;inset:0;pointer-events:none;z-index:2}
+#fppCheck{position:absolute;inset:12px;z-index:6;pointer-events:auto;background:rgba(16,20,26,.95);border:1px solid #354150;border-radius:14px;padding:14px;color:#f3f5f7;overflow:auto;font:500 13px/1.4 system-ui,-apple-system,sans-serif}
+#fppCheck h3{margin:0 0 6px;font-size:15px}
+#fppCheck select,#fppCheck button{margin:4px 6px 4px 0;padding:6px 10px;border-radius:8px;border:1px solid #445163;background:#222a35;color:#fff;font-size:12px}
+#fppCheck button.primary{background:#ff744d;color:#14181f;border-color:#ff744d;font-weight:700}
 .boxing #stage{background:radial-gradient(ellipse at 48% 37%,#225d65,#091622 76%);min-height:510px}
 #ringHUD{position:absolute;inset:18px;pointer-events:none;text-align:center}
 #ringHUD .row{justify-content:space-between;color:#94ffdf;font:700 15px monospace}
