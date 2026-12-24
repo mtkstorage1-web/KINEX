@@ -1,5 +1,6 @@
+import {scanner} from './scan.js'
 import {bounded} from './startup.js'
-import {people,follow,recoveryMs} from './focus.js?v=18'
+import {people,follow,recoveryMs} from './focus.js?v=19'
 const edges=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32],[0,7],[0,8],[7,11],[8,12]]
 const visible=p=>p&&p.visibility>=.38
 export function candidates(sets,ratio){
@@ -29,27 +30,31 @@ export function joint(b,ratio,indices){
 async function detector(){
  const {FilesetResolver,PoseLandmarker}=await import('./vision_bundle.mjs')
  const files=await FilesetResolver.forVisionTasks('./wasm')
- return PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'./pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:4})
+ return PoseLandmarker.createFromOptions(files,{baseOptions:{modelAssetPath:'./pose_landmarker_lite.task'},runningMode:'VIDEO',numPoses:2})
 }
 export function sideTracking(video,load=detector){
  const $=id=>document.getElementById(id),canvas=$('sideBones'),ctx=canvas.getContext('2d'),bar=$('sidePeople'),ok=$('sideConfirm'),status=$('sideStatus'),metrics=$('sideJoints')
  const input=document.createElement('canvas'),paint=input.getContext('2d')
- let sample=null,sign=0,generation=0,model,raf,choice,locked=false,list=[],stamp=0,last=-1,missing=null
+ let previous=null,sample=null,sign=0,generation=0,model,raf,choice,locked=false,list=[],stamp=0,last=-1,missing=null
  function clear(){
  ctx.clearRect(0,0,canvas.width,canvas.height);metrics.textContent=''
  }
  function reset(message){
- sample=null;sign=0;clear();choice=null;locked=false;missing=null;list=[];bar.replaceChildren();ok.disabled=true;ok.textContent='Confirm side person';status.textContent=message
+ previous=null;sample=null;sign=0;clear();choice=null;locked=false;missing=null;list=[];bar.replaceChildren();ok.disabled=true;ok.textContent='Confirm side person';status.textContent=message
  }
  function stop(){
- generation++;cancelAnimationFrame(raf);model?.close();model=null;stamp=0;last=-1;reset('Side camera off')
+ generation++;busy=false;manual=false;cancelAnimationFrame(raf);model?.close();model=null;stamp=0;last=-1;reset('Side camera off')
  }
  function draw(){
  clear()
  const w=canvas.width,h=canvas.height,s=Math.max(18,w/32)
  if(locked&&choice){
  const b=choice.b
- ctx.lineWidth=s*.18;ctx.lineCap='round';ctx.strokeStyle='#63ffdb';ctx.shadowBlur=5;ctx.shadowColor='#001b22'
+ if(canvas.getClientRects&&!canvas.getClientRects().length){
+ status.textContent='Side tracking active'
+ return
+ }
+ ctx.lineWidth=s*.18;ctx.lineCap='round';ctx.strokeStyle='#63ffdb';ctx.shadowBlur=0;ctx.shadowColor='#001b22'
  for(const [i,j] of edges){
  const a=b[i],z=b[j];if(!visible(a)||!visible(z))continue
  ctx.beginPath();ctx.moveTo(a.x*w,a.y*h);ctx.lineTo(z.x*w,z.y*h);ctx.stroke()
@@ -76,9 +81,9 @@ export function sideTracking(video,load=detector){
  ok.disabled=!choice
  }
  ok.onclick=()=>{
- if(locked){reset('Select a side person again.');return}
+ if(locked){manual=true;reset('Select a side person again.');return}
  if(!choice||performance.now()-stamp>1200)return
- locked=true;bar.replaceChildren();ok.textContent='Change side person';draw()
+ manual=false;locked=true;bar.replaceChildren();ok.textContent='Change side person';draw()
  }
  canvas.onclick=e=>{
  if(locked)return
@@ -86,25 +91,33 @@ export function sideTracking(video,load=detector){
  const x=(e.clientX-r.left-r.width/2)/(canvas.width*z)+.5,y=(e.clientY-r.top-r.height/2)/(canvas.height*z)+.5
  choice=list.filter(p=>x>=p.left&&x<=p.right&&y>=p.top&&y<=p.bottom).sort((a,b)=>Math.abs(a.x-x)-Math.abs(b.x-x))[0];draw()
  }
- function frame(t){
+ let manual=false,busy=false
+ async function frame(t){
  if(!model)return
  raf=requestAnimationFrame(frame)
  if(stamp&&t-stamp>1600){stamp=0;reset('Side feed paused. Check the camera.')}
- if(video.readyState<2||!video.videoWidth||!video.videoHeight||video.currentTime===last||t-stamp<70||video.srcObject?.getVideoTracks()[0]?.muted)return
+ if(busy||video.readyState<2||!video.videoWidth||!video.videoHeight||video.currentTime===last||t-stamp<40||video.srcObject?.getVideoTracks()[0]?.muted)return
  stamp=t;last=video.currentTime
+ const n=generation;busy=true
  try{
- const scale=Math.min(1,800/Math.max(video.videoWidth,video.videoHeight))
+ const scale=Math.min(1,640/Math.max(video.videoWidth,video.videoHeight))
  const w=Math.round(video.videoWidth*scale),h=Math.round(video.videoHeight*scale)
  if(input.width!==w||input.height!==h){input.width=canvas.width=w;input.height=canvas.height=h;reset('Choose side person')}
  paint.drawImage(video,0,0,w,h)
- const result=model.detectForVideo(input,t)
- sample=null
+ let result=model.detectForVideo(input,t)
+ if(result.then)result=await result
+ if(n!==generation)return
+ previous=sample;sample=null
  list=candidates(result.landmarks,w/h).sort((a,b)=>a.x-b.x)
+ if(!manual&&list.length===1){
+ choice=list[0];missing=null
+ if(!locked){locked=true;bar.replaceChildren();ok.disabled=false;ok.textContent='Change side person'}
+ }
  if(choice){
  const next=follow(choice,list)
  if(locked&&(!next||missing!==null&&t-missing>recoveryMs)){
  missing??=t;clear();status.textContent='Reacquiring side person…'
- if(list.length>1||t-missing>recoveryMs)reset('Tracking lost. Select the side person again.')
+ if(list.length>1||t-missing>recoveryMs)reset('Looking for side person…')
  return
  }
  choice=next;missing=null
@@ -117,15 +130,18 @@ export function sideTracking(video,load=detector){
  }
  }
  draw()
- }catch(e){stop();status.textContent='Side tracking stopped. Restart the side camera. '+e.message}
+ }catch(e){if(n!==generation)return;stop();status.textContent='Side tracking stopped. Restart the side camera. '+e.message}finally{if(n===generation)busy=false}
  }
  async function start(){
  stop();const n=generation;status.textContent='Loading side pose tracking…'
  try{
- const engine=await bounded(load,'Side tracking')
+ const engine=await bounded(load===detector?()=>scanner(false,load):load,'Side tracking')
  if(n!==generation){engine.close();return}
  model=engine;raf=requestAnimationFrame(frame)
  }catch(e){if(n===generation)status.textContent='Side tracking unavailable. Restart the side camera. '+e.message}
  }
- return {start,stop,reset,snapshot:()=>locked&&!video.paused&&!video.srcObject?.getVideoTracks()[0]?.muted?sample:null}
+ return {start,stop,reset,snapshot:time=>{
+ if(!locked||!sample||video.paused||video.srcObject?.getVideoTracks()[0]?.muted)return null
+ return previous&&Math.abs(time-previous.time)<Math.abs(time-sample.time)?previous:sample
+ }}
 }

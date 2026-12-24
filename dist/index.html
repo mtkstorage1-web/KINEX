@@ -83,6 +83,7 @@
 #units output{font:13px ui-monospace,monospace;white-space:pre}
 #units span,.unitHead{color:#637774}
 #units .connected{color:#08795d;font-weight:600}
+body.avatar:not(.devices):not(.cameraPreview) #angles:not([hidden]){display:none}
 #angles:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
 #angles figure{margin:0;position:relative;min-width:0}
 #angles video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#102625;border-radius:14px}
@@ -123,7 +124,7 @@
 <div id=channels></div><div class=dcard><h2>Tracker diagnostics</h2><div class=tableScroll><div class=unitHead><b>Wearable</b><b>ESP32</b><b>MPU6050</b><b>Motion</b><b>Strap</b><b>Last seen</b><b>Acceleration · XYZ (g)</b><b>Rotation · XYZ (°/s)</b></div><div id=units></div></div><p id=healthHelp>Rotate each tracker to check for movement. No signal means power is unknown. Check power and connection first, then check SDA, SCL and power wiring if the sensor is missing. Use Mark worn to confirm by hand or connect a strap switch for automatic open / closed status.</p></div></div><main><div class=row><h1>Motion Lab</h1><button id=go><span id=label>Start camera</span></button></div>
 
 <div id=angles hidden><figure><video id=frontFeed autoplay muted playsinline></video><figcaption>Front · Position</figcaption></figure><figure><video id=sideFeed autoplay muted playsinline></video><canvas id=sideBones></canvas><figcaption>Side · Depth</figcaption></figure>
-<div id=sideTools><small id=sideAlert style="color:#b7d8dc"></small><b id=sideStatus></b><span id=sidePeople></span><span id=sideJoints></span><label>Facing in side view <select id=profileFacing><option value="0">Auto</option><option value="1">Left</option><option value="-1">Right</option></select></label><small>Place cameras 90° apart. Face the front camera and confirm the same person in both views.</small><button id=sideConfirm disabled>Confirm side person</button></div></div>
+<div id=sideTools><small id=sideAlert style="color:#b7d8dc"></small><b id=sideStatus></b><span id=sidePeople></span><span id=sideJoints></span><label>Facing in side view <select id=profileFacing><option value="0">Auto</option><option value="1">Left</option><option value="-1">Right</option></select></label><small>Place cameras 90° apart. Face the front camera. Tracking starts automatically for one person.</small><button id=sideConfirm disabled>Confirm side person</button></div></div>
 
 <nav></nav><p id=err role=alert></p><div id=sports>
 <div class="row sportsrow"><div id=sportsList></div><div id=tabSport><button id=learn>Learn</button><button id=practice>Practice</button><button id=analysis>Analysis</button></div></div>
@@ -148,7 +149,7 @@
 <section><article><div id=stage><canvas id=robot></canvas><canvas id=framed></canvas><canvas id=view></canvas><div id=gate><svg viewBox="0 0 24 24"><path d="M2 5h14v14H2ZM16 10l6-4v12l-6-4"/></svg><h2 id=promptText>Connect your camera</h2><small id=help>Allow camera access to see yourself and track movement.</small><button id=start>Enable camera</button></div><div id=bar><button id=pointer>Pointer</button><button id=pen>Draw</button><button id=eraser>Erase</button></div><div class=tags><span id=mode>OFFLINE</span><span id=stats>CAMERA OFF</span></div><div id=msg></div><div class=tools><button id=mirror title=Mirror aria-pressed=true><span>Mirror</span></button><button id=bones title=Skeleton aria-pressed=true><span>Skeleton</span></button><button id=feed title=Video aria-pressed=true><span>Video</span></button><button id=full title=Fullscreen></button></div></div><div id=tip></div></article>
 <aside><div id=avpanel><h2>Avatar studio</h2><p>Stand facing the camera. Keep your shoulders and hands visible.</p>
 <div class=pair><button id=whole aria-pressed=true>Full body</button><button id=upper aria-pressed=false>Upper body</button></div>
-<button id=sideSetup hidden style="width:100%;margin-top:8px">Select side person</button><button id=eyes aria-pressed=false style="width:100%;margin-top:8px">First-person POV</button>
+<button id=sideSetup hidden style="width:100%;margin-top:8px">Show camera previews</button><button id=eyes aria-pressed=false style="width:100%;margin-top:8px">First-person POV</button>
 <div id=eyeOptions hidden><p>Raise your hands in front of you. Turn your head gently while keeping your face visible.</p><div class=row><label for=tilt>Look down</label><small id=tiltLabel>22°</small></div><input type=range id=tilt min=0 max=70 value=22></div>
 <hr><div class=row><b>View angle</b><small id=yawLabel>0°</small></div>
 <input aria-label="View angle" id=yaw type=range min=-180 max=180 value=0>
@@ -164,4 +165,4 @@
 <div class=finderWrap><canvas id=finder></canvas></div>
 <p id=pickNote></p><div class=row><div id=numbers></div><button id=confirmPerson disabled>Confirm person</button></div>
 <small>Choose a box or number. Tracking uses body position. Recheck your selection if people cross paths.</small></dialog>
-<script type=module src="./lab.js?v=18"></script></html>
+<script type=module src="./lab.js?v=19"></script></html>

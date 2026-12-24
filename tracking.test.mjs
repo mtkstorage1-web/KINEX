@@ -20,7 +20,7 @@ test('profile depth, orientation, occlusion and stale fallback',()=>{
  assert.equal(fuse(world,points,{...s,points:hidden},150,0).world[15].z,0)
  assert.equal(world[15].z,0)
 })
-test('confirmed side person feeds avatar until loss or stop',async()=>{
+test('single side person automatically drives avatar and recovers after loss',async()=>{
  const ctx=new Proxy({},{get:()=>()=>{}})
  const make=()=>({children:[],getContext:()=>ctx,append(x){this.children.push(x)},replaceChildren(){this.children=[]},setAttribute(){}})
  const nodes={}
@@ -32,10 +32,9 @@ test('confirmed side person feeds avatar until loss or stop',async()=>{
  const tracker=sideTracking(video,async()=>({close(){},detectForVideo:()=>({landmarks:seen?[[],points]:[],worldLandmarks:[[],side]})}))
  await tracker.start()
  frame(100)
- nodes.sidePeople.children[0].onclick()
- assert.equal(tracker.snapshot(),null)
- nodes.sideConfirm.onclick()
+ assert.equal(tracker.snapshot().world,side)
  video.currentTime++;frame(200)
+ assert.equal(tracker.snapshot(115).time,100)
  assert.equal(fuse(world,points,tracker.snapshot(),200,0).world[15].z,-.27)
  seen=false;video.currentTime++;frame(300)
  assert.equal(tracker.snapshot(),null)
@@ -44,7 +43,7 @@ test('confirmed side person feeds avatar until loss or stop',async()=>{
  seen=false;video.currentTime++;frame(1000)
  video.currentTime++;frame(2150)
  seen=true;video.currentTime++;frame(2300)
- assert.equal(tracker.snapshot(),null)
+ assert.equal(tracker.snapshot().world,side)
  tracker.stop()
  assert.equal(tracker.snapshot(),null)
 })
@@ -56,4 +55,19 @@ test('startup times out, allows retry and releases late models',async()=>{
  finish({close(){closed=true}})
  assert.equal(await bounded(async()=>42,'Body'),42)
  assert.ok(closed)
+})
+
+import {selection} from './dist/focus.js'
+test('front auto-locks and returns after long gaps without a picker',()=>{
+ const nodes={}
+ const canvas={width:640,height:480,getContext:()=>({clearRect(){}})}
+ const el=id=>nodes[id]??={...canvas,showModal(){this.open=true},close(){this.open=false}}
+ globalThis.document={getElementById:el,querySelectorAll:()=>[],body:{classList:{toggle(){}}}}
+ const focus=selection(canvas,()=>false,()=>{},()=>{})
+ assert.equal(focus.update([points],100).id,0)
+ assert.equal(focus.update([],200),null)
+ focus.stale(2600)
+ assert.equal(focus.update([points],3000).id,0)
+ assert.ok(focus.ready)
+ assert.ok(!el('subjects').open)
 })

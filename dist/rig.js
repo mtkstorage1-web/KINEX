@@ -1,4 +1,4 @@
-import {dual} from './dual.js?v=18'
+import {dual} from './dual.js?v=19'
 const ids=['left_hand','right_hand','waist','left_ankle','right_ankle']
 const states={missing:'Not detected',read_error:'Read error',unstable:'Hold still',calibrating:'Calibrating'}
 export function decode(p){

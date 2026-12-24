@@ -113,7 +113,7 @@ export function eyeView(rig,camera,tilt,reset){
 }
 export function studio(canvas){
 const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(32,1,.05,40),rig=makeRig()
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.75))
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))
 scene.add(rig.root,new T.HemisphereLight(0xedffff,0x91b4b3,1.85))
 for(const [x,y,z,color,n] of [[3,5,4,0xffffff,2.45],[-3,2,-3,0x67ffdb,3],[-4,1,3,0xb2c9ff,1.1]]){
  let lamp=new T.DirectionalLight(color,n);lamp.position.set(x,y,z);scene.add(lamp)}

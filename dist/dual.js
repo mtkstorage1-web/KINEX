@@ -1,4 +1,4 @@
-import {sideTracking} from './side.js?v=18'
+import {sideTracking} from './side.js?v=19'
 const phone=d=>/iphone|continuity|apple camera/i.test(d.label)&&!/desk\s*view/i.test(d.label)
 const mac=d=>/facetime|macbook|built.in|studio display|imac/i.test(d.label)&&!phone(d)
 const release=s=>s?.getTracks().forEach(t=>t.stop())
@@ -44,7 +44,7 @@ export function dual(primary,connect,makeTracker=sideTracking){
  async function openSide(d,n){
  if(!primary()||isMain(d))throw Error('Choose a different main camera in Setup first.')
  note('Opening '+(d.label||'side camera')+'…')
- const s=await md.getUserMedia({audio:false,video:{deviceId:{exact:d.deviceId}}})
+ const s=await md.getUserMedia({audio:false,video:{deviceId:{exact:d.deviceId},width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}}})
  if(version!==n){release(s);return}
  aux=s
  const t=track(s)
@@ -64,7 +64,7 @@ export function dual(primary,connect,makeTracker=sideTracking){
  }finally{clearTimeout(timer)}
  if(n!==version||aux!==s)return
  if(track(primary())?.muted||t.muted)throw Error('One camera paused when both opened. Try desktop Chrome or use Setup → Use iPhone for single-camera tracking.')
- note(t.label+' · Confirm the side person below.')
+ note(t.label+' · Automatic single-person tracking.')
  tracker.start()
  }
  async function run(mode){
@@ -121,5 +121,5 @@ export function dual(primary,connect,makeTracker=sideTracking){
  md?.addEventListener?.('devicechange',()=>{if(!busy)update()})
  window.addEventListener('hashchange',()=>{if(location.hash==='#devices'&&!busy)update()})
  if(location.hash==='#devices')update()
- return {sidePose:()=>tracker.snapshot(),stopSide,refresh:update,isSide:k=>!!aux&&k===key(aux)}
+ return {sidePose:time=>tracker.snapshot(time),stopSide,refresh:update,isSide:k=>!!aux&&k===key(aux)}
 }

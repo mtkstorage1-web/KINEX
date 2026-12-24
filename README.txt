@@ -1,5 +1,5 @@
 Continuity Camera pairing
-Open Devices → Connect Mac + iPhone. Allow camera access and confirm the main and side person selections. KINEX lists the cameras the browser exposes, checks for the iPhone for up to 10 seconds and attempts to put the built-in Mac camera first. If a device uses an unfamiliar name, select the main camera manually under Setup, then choose the phone in the side dropdown and Start side view.
+Open Devices → Connect Mac + iPhone. Allow camera access and keep one person visible to both cameras at right angles. Each view automatically follows the sole visible person, including after a dropout. This does not verify identity. KINEX lists the cameras the browser exposes, checks for the iPhone for up to 10 seconds and attempts to put the built-in Mac camera first. If a device uses an unfamiliar name, select the main camera manually under Setup, then choose the phone in the side dropdown and Start side view.
 If missing, connect by USB, trust the Mac, lock and mount your phone. Look in FaceTime → Video, then quit FaceTime before returning to Devices → Refresh. If FaceTime sees the phone but the browser does not, check camera permission and try desktop Chrome. If two streams fail, test one camera with Setup → Use iPhone. See https://support.apple.com/en-us/102546
 
 KINEX 12 • Individual tracker checks

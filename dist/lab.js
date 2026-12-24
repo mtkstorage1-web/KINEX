@@ -1,8 +1,9 @@
+import {scanner} from './scan.js'
 import {bounded} from './startup.js?v=17'
-import {fuse} from './fusion.js'
+import {fuse} from './fusion.js?v=19'
 import {dashboard} from './devices.js'
-import {rigControls} from './rig.js?v=18'
-import {selection} from './focus.js?v=18'
+import {rigControls} from './rig.js?v=19'
+import {selection} from './focus.js?v=19'
 import {cameraPicker} from './cameras.js'
 import {motion,advance,plus} from './throw.js'
 import {sports} from './sports.js?v=9'
@@ -76,20 +77,20 @@ async function detector(hands){
  ])
  const config={baseOptions:{modelAssetBuffer},runningMode:'VIDEO'}
  if(!hands&&stream)el('status').textContent='Starting tracking engine…'
- return hands?HandLandmarker.createFromOptions(files,{...config,numHands:4}):
- PoseLandmarker.createFromOptions(files,{...config,numPoses:4})
+ return hands?HandLandmarker.createFromOptions(files,{...config,numHands:2}):
+ PoseLandmarker.createFromOptions(files,{...config,numPoses:2})
 }
 function startHands(){
  if(hand||handLoad)return
  handError=false
- handLoad=bounded(()=>detector(true),'Hand tracking').then(value=>{hand=value})
+ handLoad=bounded(()=>scanner(true,()=>detector(true)),'Hand tracking').then(value=>{hand=value})
  .catch(e=>{handError=true;console.warn(e)})
  .finally(()=>{handLoad=null})
 }
 function selectPerson(){
- el('stats').textContent='SELECT PERSON'
- el('status').textContent='Body tracking ready · Select a person and confirm'
- focus.clear();focus.ask()
+ el('stats').textContent='FINDING PERSON'
+ el('status').textContent='Step into view · Single-person tracking is automatic'
+ focus.clear();handFrame=null
  startHands()
 }
 function idle(title='Connect your camera',help='Allow camera access to see yourself and track movement.'){
@@ -129,7 +130,7 @@ async function connect(dev){
  el('gate').hidden=true;el('stage').classList.add('live');el('label').textContent='Stop camera';el('mode').textContent='LIVE';el('stats').textContent='LOADING BODY';el('status').textContent='Downloading body model…'
  el('feed').setAttribute('aria-pressed','true');framed.style.visibility='visible'
  if(old&&live){selectPerson();return}
- loading??=bounded(()=>detector(false),'Body tracking').catch(e=>{loading=null;throw e});pose=await loading;if(id!==trial)return
+ loading??=bounded(()=>scanner(false,()=>detector(false)),'Body tracking').catch(e=>{loading=null;throw e});pose=await loading;if(id!==trial)return
  live=true;reset(true);selectPerson()
  }catch(e){
  if(!started)release(s)
@@ -282,28 +283,43 @@ el('exportBtn').disabled=!logs.length}
 el('exportBtn').onclick=()=>{let link=document.createElement('a');link.href=URL.createObjectURL(new Blob(['elapsed_ms,mode,label1,value1,label2,value2,label3,value3,label4,value4,left_hand_dps,right_hand_dps,waist_dps,left_ankle_dps,right_ankle_dps\n'+logs.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));link.download='kinex-session.csv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000)}
 el('mirror').onclick=()=>{el('mirror').setAttribute('aria-pressed',!on('mirror'));framed.style.transform=on('mirror')?'scaleX(-1)':'none';reset()}
 function smooth(last,now){return now.map((p,i)=>{let q=last[i];if(!q||Math.abs(q.x-p.x)>.12)return p;return {...p,x:.65*p.x+.35*q.x,y:.65*p.y+.35*q.y}})}
-function frame(t){
-requestAnimationFrame(frame);W=m===8?el('arena').clientWidth:a.clientWidth;H=m===8?el('arena').clientHeight:a.clientHeight;if(!W||!H){if(!live)return;W=1280;H=720}
-if(a.width!==W||a.height!==H){a.width=W;a.height=H}
-if(!live){if(stream&&v.readyState>=2)focus.copy(v);if(m===8)coach.tick(t,[],[],0);if(m===6)paint([],t);return}
-c.clearRect(0,0,W,H)
-focus.stale(t);if(v.readyState<2||v.srcObject!==stream||stream?.getVideoTracks()[0]?.muted)return
-if(v.currentTime!==last&&t-stamp>32){last=v.currentTime;fps=.8*fps+.2*1000/(t-stamp);stamp=t
+let scanning=false,handBusy=false,handTime=-100,handFrame
+async function scanFront(t,id){
 try{
  if(!focus.copy(v))return
- const res=pose.detectForVideo(framed,t),target=focus.update(res.landmarks,t)
+ if(m!==8&&hand&&!handBusy&&t-handTime>=65){
+ handBusy=true;handTime=t
+ Promise.resolve(hand.detectForVideo(framed,t)).then(result=>{
+ if(id===trial)handFrame={result,time:t}
+ }).catch(e=>{handError=true;hand?.close();hand=null;console.warn(e)}).finally(()=>{handBusy=false})
+ }
+ const res=await pose.detectForVideo(framed,t)
+ if(id!==trial||!live)return
+ fps=.8*fps+.2*1000/Math.max(1,t-stamp);stamp=t
+ const target=focus.update(res.landmarks,t)
  if(!target){
  el('stats').textContent=el('subjects').open?'SELECT PERSON':'FINDING PERSON'
  el('status').textContent=el('subjects').open?el('pickNote').textContent:'Return to camera view'
  return
  }
- const hr=m===8||!hand?{landmarks:[]}:hand.detectForVideo(framed,t),keep=target.handIds(hr.landmarks)
+ const hr=m===8||!handFrame||t-handFrame.time>160?{landmarks:[]}:handFrame.result,keep=target.handIds(hr.landmarks)
  pose3=res.worldLandmarks?.[target.id]||[]
  digits=keep.map(i=>hr.worldLandmarks?.[i])
  body=smooth(body,res.landmarks[target.id])
  hands=keep.map((j,i)=>smooth(hands[i]||[],hr.landmarks[j]))
-}catch(e){stop();el('err').textContent=e.message;return}
-el('stats').textContent=Math.round(fps)+' FPS';el('status').textContent=(body.length?'Body detected':'Body out of view')+(hand?' · '+hands.length+' hands · '+hands.length*21+' hand landmarks':handError?' · Hands unavailable · Restart camera to retry':' · Starting hands…')}
+}catch(e){if(id===trial){stop();el('err').textContent=e.message}return}finally{scanning=false}
+if(m!==7)el('stats').textContent=Math.round(fps)+' FPS';el('status').textContent=(body.length?'Body detected':'Body out of view')+(hand?' · '+hands.length+' hands · '+hands.length*21+' hand landmarks':handError?' · Hands unavailable · Restart camera to retry':' · Starting hands…')}
+
+function frame(t){
+if(m===7)el('sideSetup').hidden=el('angles').hidden
+requestAnimationFrame(frame);W=m===8?el('arena').clientWidth:a.clientWidth;H=m===8?el('arena').clientHeight:a.clientHeight;if(!W||!H){if(!live)return;W=1280;H=720}
+if(a.width!==W||a.height!==H){a.width=W;a.height=H}
+if(!live){if(stream&&v.readyState>=2)focus.copy(v);if(m===8)coach.tick(t,[],[],0);if(m===6)paint([],t);return}
+if(m!==7)c.clearRect(0,0,W,H)
+focus.stale(t);if(v.readyState<2||v.srcObject!==stream||stream?.getVideoTracks()[0]?.muted)return
+if(!scanning&&v.currentTime!==last&&t-stamp>=32){
+ last=v.currentTime;scanning=true;scanFront(t,trial)
+}
 if(!focus.ready||!body.length)return
 let z=Math.min(W/framed.width,H/framed.height);sx=framed.width*z;sy=framed.height*z;X=(W-sx)/2;Y=(H-sy)/2
 let pt=p=>[X+(on('mirror')?1-p.x:p.x)*sx,Y+p.y*sy]
@@ -387,27 +403,44 @@ if(el('signals').innerHTML!==html)el('signals').innerHTML=html
 function loadAvatar(){
  if(rig||rigLoad)return
  el('msg').textContent='Loading 3D character…'
- rigLoad=import('./avatar.js?v=11').then(mod=>{rig=mod.studio(el('robot'));avatarStamp=-1}).catch(e=>{
+ rigLoad=import('./avatar.js?v=19').then(mod=>{rig=mod.studio(el('robot'));avatarStamp=-1}).catch(e=>{
  rigLoad=null
  if(m===7){m=0;reset();el('err').textContent='3D view unavailable. Enable WebGL and reopen Avatar. '+e.message}
  })
 }
-el('sideSetup').onclick=()=>el('angles').scrollIntoView({block:'center'})
+el('sideSetup').onclick=()=>{
+ const show=document.body.classList.toggle('cameraPreview')
+ el('sideSetup').textContent=show?'Hide camera previews':'Show camera previews'
+ el('sideSetup').setAttribute('aria-pressed',String(show))
+ if(show)el('angles').scrollIntoView({block:'center'})
+}
+let drawTime=0,drawCount=0,drawStart=0,drawFPS=0,goal
 function showAvatar(t){
- el('sideSetup').hidden=el('angles').hidden||!!hardware.sidePose()
+ if(t-drawTime<15)return
+ drawTime=t
+ if(!drawStart||t-drawStart>2000){drawStart=t;drawCount=0}
+ drawCount++
+ if(t-drawStart>=1000){
+ drawFPS=Math.round((drawCount-1)*1000/(t-drawStart));drawCount=1;drawStart=t
+ el('stats').textContent=drawFPS+' FPS · '+Math.round(fps)+' scans/s'
+ }
  if(!rig)return
  let ok=t-stamp<400&&pose3.length===33&&[11,12].every(i=>body[i]?.visibility>.42)
  if(!ok){if(rig.root.visible)rig.clear();report(false,false,0);avatarStamp=-1;el('msg').textContent='Step into view with both shoulders visible'}
  else {
- const sample=hardware.sidePose()
+ const sample=hardware.sidePose(stamp)
  const key=stamp+':'+(sample?.time??'')+':'+el('profileFacing').value
- if(avatarStamp!==key){
+ const changed=!goal||avatarStamp!==key
+ if(changed){
  avatarStamp=key
- const fused=fuse(pose3,body,sample,stamp,el('profileFacing').value)
- const n=rig.update(fused.world,fused.body,hands,digits,pov?false:on('mirror'))
+ goal=fuse(pose3,body,sample,stamp,el('profileFacing').value)
+ }
+ const n=rig.update(goal.world,goal.body,hands,digits,pov?false:on('mirror'))
+ if(changed){
+ const fused=goal
  report(true,[25,26,27,28].every(i=>body[i].visibility>.46),n)
  el('msg').textContent=fused.used?'Front + side · '+fused.used+' depth landmarks':
- sample&&!sample.sign?'Front only · Set side facing':el('angles').hidden?'Front only':
+ sample&&!sample.sign?'Front only · Show previews to set facing':el('angles').hidden?'Front only':
  'Front only · '+el('sideStatus').textContent
  }
  }

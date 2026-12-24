@@ -32,11 +32,15 @@ export function ownHands(target,list,hands){
 export function selection(frame,mirror,stop,pause){
  const el=id=>document.getElementById(id),panel=el('subjects'),pic=el('finder'),c=pic.getContext('2d'),ctx=frame.getContext('2d')
  let portrait=false,pan=.5,choice=null,locked=false,list=[],visible=[],reason='',stamp=0,missing=0,src=''
+ function reacquire(){
+ if(panel.open){ask();return}
+ clear();pause(true)
+ }
  function setRatio(p){
  portrait=p;pan=.5;el('offset').value=50
  for(let b of document.querySelectorAll('[data-shape]'))b.setAttribute('aria-pressed',String((b.dataset.shape==='tall')===p))
  document.body.classList.toggle('portrait',p)
- if(locked||panel.open)ask('Framing changed. Choose a person again.')
+ if(locked||panel.open)reacquire()
  }
  function ask(msg='Choose the person to follow.'){
  stamp=0;c.clearRect(0,0,pic.width,pic.height);locked=false;choice=null;missing=0;reason=msg;list=[];visible=[]
@@ -80,7 +84,7 @@ export function selection(frame,mirror,stop,pause){
  return {ask,clear,get ready(){return locked&&!missing},
  copy(v){
  let w=v.videoWidth,h=v.videoHeight;if(!w||!h)return false
- if((locked||panel.open)&&src&&src!==w+'x'+h)ask('Camera orientation changed. Choose again.')
+ if((locked||panel.open)&&src&&src!==w+'x'+h)reacquire()
  src=w+'x'+h
  let xPan=mirror()&&w/h>(portrait?9/16:16/9)?1-pan:pan
  const area=crop(w,h,portrait,xPan)
@@ -90,13 +94,19 @@ export function selection(frame,mirror,stop,pause){
  ctx.drawImage(v,...area,0,0,W,H);return true
  },
  update(sets,t){
- if(locked&&t-stamp>1600)ask('Camera interrupted. Confirm your person again.')
+ if(locked&&t-stamp>1600)reacquire()
  stamp=t;list=people(sets,frame.width/frame.height)
+ if(!panel.open&&list.length===1){
+ if(!locked||missing){pause(false);el('subject').textContent='✓ Change person'}
+ choice=list[0];locked=true;missing=0
+ }else if(!panel.open&&!locked&&list.length>1){
+ ask('Multiple people detected. Choose one.');return null
+ }
  if(choice){
  const next=missing&&t-missing>recoveryMs?null:follow(choice,list)
  if(next){choice=next;if(missing){missing=0;pause(false)}}
  else if(locked){
- if(list.length>1||missing&&t-missing>recoveryMs)ask('Tracking lost. Select your person again.')
+ if(list.length>1||missing&&t-missing>recoveryMs)reacquire()
  else if(!missing){missing=t;pause(true)}
  return null
  }else choice=null
@@ -104,6 +114,6 @@ export function selection(frame,mirror,stop,pause){
  if(!locked){draw();return null}
  return {id:choice.id,handIds:hs=>ownHands(choice,list,hs)}
  },
- stale(t){if(stamp&&t-stamp>1600&&(locked||choice))ask('Camera paused. Confirm again once it resumes.')}
+ stale(t){if(stamp&&t-stamp>1600&&(locked||choice))reacquire()}
  }
 }
