@@ -28,7 +28,8 @@ export function boxing(){
  const el=id=>document.getElementById(id)
  const stanceTracker=posture()
  let depth=0,bend=0,lastDraw=0
- el('standTall').onclick=()=>{stanceTracker.reset();depth=0}
+ let homeX=null,homeS=null,moveX=0,moveZ=0,lean=0,targetX=0,targetZ=0,targetLean=0
+ el('standTall').onclick=()=>{stanceTracker.reset();depth=0;homeX=null;homeS=null;targetX=0;targetZ=0;targetLean=0}
  const sensor=detector(),idle=clip('guard'),enemyPunch=clip('cross',1),menu=el('moveMenu')
  let current,next,stamp=-1,score=0,combo=0,cue='',end=0,lastCue=0,feedback='',notice=0,seen=0
  let enemyHp=100,playerHp=100,enemyState='idle',enemyStateAt=0,lastGuard=0,lastWindup=0,dmgText='',dmgAt=0,callout='',calloutAt=0
@@ -155,6 +156,7 @@ export function boxing(){
  }
  function reset(){
   stanceTracker.reset();depth=bend=lastDraw=0
+  homeX=null;homeS=null;moveX=moveZ=lean=targetX=targetZ=targetLean=0
   current=next=null;stamp=-1;end=combo=score=seen=notice=0;cue='';sensor.reset()
   enemyHp=100;playerHp=100;enemyState='idle';lastWindup=0;dmgText='';callout=''
   el('bout').textContent='Start 45 s round';menu.inert=false
@@ -195,6 +197,24 @@ export function boxing(){
    stamp=measurement.time;seen=t
    depth=stanceTracker.read(measurement.world,measurement.body,stamp)
    if(depth>.18)lastGuard=t
+   // Track body lateral position (step left/right), depth (step forward/back), and torso lean
+   const b=measurement.body,w=measurement.world
+   if(b&&b[11]&&b[12]&&b[23]&&b[24]){
+    const hx=(b[23].x+b[24].x)*.5
+    const sw=Math.hypot(b[11].x-b[12].x,b[11].y-b[12].y)
+    if(homeX===null&&sw>.04){homeX=hx;homeS=sw}
+    if(homeX!==null&&homeS>.04){
+     const mir=el('mirror')?.getAttribute('aria-pressed')!=='false'?1:-1
+     targetX=Math.max(-.95,Math.min(.95,(homeX-hx)*mir*2.2))
+     targetZ=Math.max(-.85,Math.min(.85,(sw/homeS-1)*1.4))
+    }
+   }
+   if(w&&w[11]&&w[12]&&w[23]&&w[24]){
+    const sx=(w[11].x+w[12].x)*.5,sy=(w[11].y+w[12].y)*.5
+    const hxw=(w[23].x+w[24].x)*.5,hyw=(w[23].y+w[24].y)*.5
+    targetLean=Math.max(-.42,Math.min(.42,Math.atan2(sx-hxw,Math.max(.08,hyw-sy))))
+    if(Math.abs(targetLean)>.16)lastGuard=t
+   }
    if(!current?.preview){
     const event=sensor.read(measurement.world,measurement.body,stamp,lead())
     if(event){
@@ -217,10 +237,17 @@ export function boxing(){
 
   const tracking=seen&&t-seen<450
   const tgt=tracking&&!current?.preview&&!['teep','round','knee'].includes(current?.name)?depth:0
-  bend+=(tgt-bend)*(1-Math.exp(-Math.min(90,t-lastDraw)/42))
+  const k=1-Math.exp(-Math.min(90,t-lastDraw)/48)
+  bend+=(tgt-bend)*k
+  moveX+=((tracking?targetX:0)-moveX)*k
+  moveZ+=((tracking?targetZ:0)-moveZ)*k
+  lean+=((tracking?targetLean:0)-lean)*k
   lastDraw=t
   if(bend<.012)bend=0
-  display('stanceDepth',!tracking?'Stand upright':bend>.12?'Crouch · '+Math.round(bend*100)+'%':'Standing')
+  window.__kinexBodyPos={x:+moveX.toFixed(3),z:+moveZ.toFixed(3),lean:+lean.toFixed(3),crouch:+bend.toFixed(3)}
+  const leanDeg=Math.round(lean*180/Math.PI)
+  const posText=`X ${moveX>=0?'+':''}${moveX.toFixed(2)}m · Z ${moveZ>=0?'+':''}${moveZ.toFixed(2)}m · Lean ${leanDeg}°`
+  display('stanceDepth',!tracking?'Stand upright':bend>.12?'Crouch '+Math.round(bend*100)+'% · '+posText:posText)
   el('bout').disabled=!tracking&&!end
   display('ringHint',tracking?'Camera active · Throw a punch at the enemy':'Start camera or preview a move')
   display('ringScore',score+' pts · ×'+combo)
@@ -252,7 +279,9 @@ export function boxing(){
   for(const i of [0,7,8,11,12,13,14,15,16])pose[i].y+=breathe
   crouch(pose,bend)
   rig.update(pose,pose,[],[],false,bend)
-  rig.root.position.z=-.14*bend
+  rig.root.position.x=moveX
+  rig.root.position.z=moveZ-.14*bend
+  rig.root.rotation.z=lean
   if(rig.enemy){
    const ePose=enemyState==='windup'?enemyPunch(Math.min(1,(t-enemyStateAt)/950)):idle(0)
    const sway=.02*Math.sin(t*.003)
