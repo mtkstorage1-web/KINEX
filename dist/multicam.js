@@ -230,11 +230,13 @@
         }
         const [, f] = item;
         slot.innerHTML = '';
-        f.canvas.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
+        f.video.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block';
+        f.canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none';
         const badge = document.createElement('span');
-        badge.textContent = `${idx + 3} · ${f.angle} (Tracked 100%)`;
-        badge.style.cssText = 'position:absolute;left:6px;bottom:6px;background:rgba(15,20,28,.85);color:#63ffdb;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700';
-        slot.append(f.canvas, badge);
+        badge.textContent = `${idx + 3} · ${f.angle} (Live)`;
+        badge.style.cssText = 'position:absolute;left:10px;bottom:10px;background:rgba(15,20,28,.85);color:#63ffdb;padding:4px 10px;border-radius:8px;font-size:12px;font-weight:700;z-index:2';
+        slot.append(f.video, f.canvas, badge);
+        f.video.play().catch(() => {});
       });
     }
 
@@ -270,14 +272,15 @@
         }
         if (window.__kinexSideWorld) samples.push({ angle: 'Side', world: window.__kinexSideWorld });
       }
-      // 3 & 4. Independent full-strength PoseLandmarker on each Wi-Fi phone
+      // 3 & 4. Independent PoseLandmarker overlay on each live DOM Wi-Fi <video>
       for (const f of feeds.values()) {
         if (f.video.readyState >= 2 && f.video.videoWidth) {
-          const w = 320, h = 180;
+          const w = 640, h = 360;
           if (f.canvas.width !== w) { f.canvas.width = w; f.canvas.height = h; }
-          if (f.landmarker && !f.busy && now - f.lastTime >= 50) {
+          if (f.landmarker && !f.busy && now - f.lastTime >= 120 && f.video.currentTime !== f.lastVideoTime) {
             f.busy = true;
             f.lastTime = now;
+            f.lastVideoTime = f.video.currentTime;
             try {
               const res = f.landmarker.detectForVideo(f.video, now);
               f.points = res?.landmarks?.[0] || null;
@@ -286,10 +289,8 @@
             f.busy = false;
           }
           if (collageOn) {
-            try {
-              f.ctx.drawImage(f.video, 0, 0, w, h);
-              if (f.points) drawSkeleton(f.ctx, f.points, w, h);
-            } catch {}
+            f.ctx.clearRect(0, 0, w, h);
+            if (f.points) drawSkeleton(f.ctx, f.points, w, h);
           }
           if (f.world) samples.push({ angle: f.angle, world: f.world });
         }
