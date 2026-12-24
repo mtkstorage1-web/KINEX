@@ -1,4 +1,4 @@
-import {sideTracking} from './side.js'
+import {sideTracking} from './side.js?v=15'
 const phone=d=>/iphone|continuity|apple camera/i.test(d.label)&&!/desk\s*view/i.test(d.label)
 const mac=d=>/facetime|macbook|built.in|studio display|imac/i.test(d.label)&&!phone(d)
 const release=s=>s?.getTracks().forEach(t=>t.stop())
@@ -121,5 +121,5 @@ export function dual(primary,connect,makeTracker=sideTracking){
  md?.addEventListener?.('devicechange',()=>{if(!busy)update()})
  window.addEventListener('hashchange',()=>{if(location.hash==='#devices'&&!busy)update()})
  if(location.hash==='#devices')update()
- return {stopSide,refresh:update,isSide:k=>!!aux&&k===key(aux)}
+ return {sidePose:()=>tracker.snapshot(),stopSide,refresh:update,isSide:k=>!!aux&&k===key(aux)}
 }

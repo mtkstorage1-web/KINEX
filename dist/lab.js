@@ -1,5 +1,6 @@
+import {fuse} from './fusion.js'
 import {dashboard} from './devices.js'
-import {rigControls} from './rig.js?v=14'
+import {rigControls} from './rig.js?v=15'
 import {selection} from './focus.js'
 import {cameraPicker} from './cameras.js'
 import {motion,advance,plus} from './throw.js'
@@ -360,11 +361,17 @@ function showAvatar(t){
  if(!rig)return
  let ok=t-stamp<400&&pose3.length===33&&[11,12].every(i=>body[i]?.visibility>.42)
  if(!ok){if(rig.root.visible)rig.clear();report(false,false,0);avatarStamp=-1;el('msg').textContent='Step into view with both shoulders visible'}
- else if(avatarStamp!==stamp){
- avatarStamp=stamp
- const n=rig.update(pose3,body,hands,digits,pov?false:on('mirror'))
+ else {
+ const sample=hardware.sidePose()
+ const key=stamp+':'+(sample?.time??'')+':'+el('profileFacing').value
+ if(avatarStamp!==key){
+ avatarStamp=key
+ const fused=fuse(pose3,body,sample,stamp,el('profileFacing').value)
+ const n=rig.update(fused.world,fused.body,hands,digits,pov?false:on('mirror'))
  report(true,[25,26,27,28].every(i=>body[i].visibility>.46),n)
- el('msg').textContent=''
+ el('msg').textContent=fused.used?'Front + side · '+fused.used+' depth landmarks':
+ sample&&!sample.sign?'Front only · Set facing below':'Front only'
+ }
  }
  rig.render(W,H,az*Math.PI/180,upperBody,pov,+el("tilt").value*Math.PI/180)
 }

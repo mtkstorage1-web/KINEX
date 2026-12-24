@@ -33,12 +33,12 @@ async function detector(){
 export function sideTracking(video,load=detector){
  const $=id=>document.getElementById(id),canvas=$('sideBones'),ctx=canvas.getContext('2d'),bar=$('sidePeople'),ok=$('sideConfirm'),status=$('sideStatus'),metrics=$('sideJoints')
  const input=document.createElement('canvas'),paint=input.getContext('2d')
- let generation=0,model,raf,choice,locked=false,list=[],stamp=0,last=-1,missing=null
+ let sample=null,sign=0,generation=0,model,raf,choice,locked=false,list=[],stamp=0,last=-1,missing=null
  function clear(){
  ctx.clearRect(0,0,canvas.width,canvas.height);metrics.textContent=''
  }
  function reset(message){
- clear();choice=null;locked=false;missing=null;list=[];bar.replaceChildren();ok.disabled=true;ok.textContent='Confirm side person';status.textContent=message
+ sample=null;sign=0;clear();choice=null;locked=false;missing=null;list=[];bar.replaceChildren();ok.disabled=true;ok.textContent='Confirm side person';status.textContent=message
  }
  function stop(){
  generation++;cancelAnimationFrame(raf);model?.close();model=null;stamp=0;last=-1;reset('Side camera off')
@@ -96,7 +96,9 @@ export function sideTracking(video,load=detector){
  const w=Math.round(video.videoWidth*scale),h=Math.round(video.videoHeight*scale)
  if(input.width!==w||input.height!==h){input.width=canvas.width=w;input.height=canvas.height=h;reset('Choose side person')}
  paint.drawImage(video,0,0,w,h)
- list=candidates(model.detectForVideo(input,t).landmarks,w/h).sort((a,b)=>a.x-b.x)
+ const result=model.detectForVideo(input,t)
+ sample=null
+ list=candidates(result.landmarks,w/h).sort((a,b)=>a.x-b.x)
  if(choice){
  const next=follow(choice,list)
  if(locked&&(!next||missing!==null&&t-missing>400)){
@@ -105,6 +107,13 @@ export function sideTracking(video,load=detector){
  return
  }
  choice=next;missing=null
+ if(locked&&choice){
+ const points=choice.b,world=result.worldLandmarks?.[choice.id]
+ const ear=points[7].visibility>points[8].visibility?points[7]:points[8]
+ if(!sign&&visible(ear)&&visible(points[0])&&Math.abs(ear.x-points[0].x)*w/h>.012)
+ sign=Math.sign(ear.x-points[0].x)
+ sample={points,world,time:t,sign}
+ }
  }
  draw()
  }catch(e){stop();status.textContent='Side tracking stopped. Restart the side camera. '+e.message}
@@ -117,5 +126,5 @@ export function sideTracking(video,load=detector){
  model=engine;raf=requestAnimationFrame(frame)
  }catch(e){if(n===generation)status.textContent='Side tracking unavailable. Restart the side camera. '+e.message}
  }
- return {start,stop,reset}
+ return {start,stop,reset,snapshot:()=>locked&&!video.paused&&!video.srcObject?.getVideoTracks()[0]?.muted?sample:null}
 }

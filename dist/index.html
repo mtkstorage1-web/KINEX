@@ -122,8 +122,8 @@
 </div></div>
 <div id=channels></div><div class=dcard><h2>Tracker diagnostics</h2><div class=tableScroll><div class=unitHead><b>Wearable</b><b>ESP32</b><b>MPU6050</b><b>Motion</b><b>Strap</b><b>Last seen</b><b>Acceleration · XYZ (g)</b><b>Rotation · XYZ (°/s)</b></div><div id=units></div></div><p id=healthHelp>Rotate each tracker to check for movement. No signal means power is unknown. Check power and connection first, then check SDA, SCL and power wiring if the sensor is missing. Use Mark worn to confirm by hand or connect a strap switch for automatic open / closed status.</p></div></div><main><div class=row><h1>Motion Lab</h1><button id=go><span id=label>Start camera</span></button></div>
 
-<div id=angles hidden><figure><video id=frontFeed autoplay muted playsinline></video><figcaption>Main · Tracking source</figcaption></figure><figure><video id=sideFeed autoplay muted playsinline></video><canvas id=sideBones></canvas><figcaption>Side · Pose</figcaption></figure>
-<div id=sideTools><small id=sideAlert style="color:#b7d8dc"></small><b id=sideStatus></b><span id=sidePeople></span><span id=sideJoints></span><button id=sideConfirm disabled>Confirm side person</button></div></div>
+<div id=angles hidden><figure><video id=frontFeed autoplay muted playsinline></video><figcaption>Front · Position</figcaption></figure><figure><video id=sideFeed autoplay muted playsinline></video><canvas id=sideBones></canvas><figcaption>Side · Depth</figcaption></figure>
+<div id=sideTools><small id=sideAlert style="color:#b7d8dc"></small><b id=sideStatus></b><span id=sidePeople></span><span id=sideJoints></span><label>Facing in side view <select id=profileFacing><option value="0">Auto</option><option value="1">Left</option><option value="-1">Right</option></select></label><small>Place cameras 90° apart. Face the front camera and confirm the same person in both views.</small><button id=sideConfirm disabled>Confirm side person</button></div></div>
 
 <nav></nav><p id=err role=alert></p><div id=sports>
 <div class="row sportsrow"><div id=sportsList></div><div id=tabSport><button id=learn>Learn</button><button id=practice>Practice</button><button id=analysis>Analysis</button></div></div>
@@ -164,4 +164,4 @@
 <div class=finderWrap><canvas id=finder></canvas></div>
 <p id=pickNote></p><div class=row><div id=numbers></div><button id=confirmPerson disabled>Confirm person</button></div>
 <small>Choose a box or number. Tracking uses body position. Recheck your selection if people cross paths.</small></dialog>
-<script type=module src="./lab.js?v=14"></script></html>
+<script type=module src="./lab.js?v=15"></script></html>
